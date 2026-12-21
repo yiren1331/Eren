@@ -186,3 +186,25 @@ honors();for(let m of medals){$('badge'+m.index).onclick();assert($('relic').inn
 assert.equal(Object.keys(feats.earned).length,16);
 `)
 boot(`assert.equal(Object.keys(feats.earned).length,16);assert.equal(feats.toggles,12);assert.equal(journey.mask,7);console.log('16 achievements and replay persistence OK')`)
+// The four arrangements ship inside index.html, including for file:// play.
+const musicParts=[...html.matchAll(/<script id="music(\d)" type="application\/octet-stream">([A-Za-z0-9+/=]+)<\/script>/g)];
+assert.equal(musicParts.length,4);
+musicParts.forEach(([,id,raw],i)=>{
+ assert.equal(i,Number(id));
+ const bytes=Buffer.from(raw,'base64');
+ assert(bytes.length>65000&&(bytes.subarray(0,3).toString()==='ID3'||bytes[0]===255));
+});
+boot(`
+ assert.equal(activeAudio,false);
+ assert.equal(part,null);
+ assert.equal(wantedCue(),0);
+ settings();assert($('track').textContent.includes('关山晚渡'));
+ enterWorld();assert.equal(wantedCue(),0);
+ start(1);assert.equal(wantedCue(),1);
+ S.phase=2;assert.equal(wantedCue(),2);
+ pauseGame();assert.equal(wantedCue(),2);resume();
+ S.won=true;assert.equal(wantedCue(),3);
+ mode='end';assert.equal(wantedCue(),3);
+ home();assert.equal(wantedCue(),0);
+ console.log('Four embedded arrangements, cue transitions and gesture gate OK')
+`);
