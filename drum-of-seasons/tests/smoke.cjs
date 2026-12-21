@@ -257,3 +257,60 @@ boot(`
  }
  console.log('27 voices, four trajectories, skills, in-flight swaps and reduced motion OK')
 `);
+// Run the actual movement loop across the new court with both input paths.
+boot(`
+ const corners=[[-12,-6],[-12,8],[12,-6],[12,8]];
+ function advance(n){for(let j=0;j<n;j++)tick(.01)}
+ function aimAt(x,z){
+  P.x=x;P.z=z;P.vx=P.vz=0;S.next=100;
+  advance(75)
+ }
+ for(let b=0;b<3;b++)for(const [x,z] of corners){
+  start(b);S.next=100;
+  const xc=x>0?'KeyD':'KeyA',zc=z>0?'KeyW':'KeyS';
+  if(b===0){keys[xc]=keys[zc]=true}
+  else{const stick=$('joy');stick.onpointerdown({pointerId:18,clientX:90+Math.sign(x)*35,clientY:90-Math.sign(z)*35,preventDefault(){}})}
+  advance(340);
+  assert.equal(P.x,x);assert.equal(P.z,z);release();
+  advance(24);fightDraw();
+  const [px,py]=ground(x,z),[bx,by]=ground(B.x,B.z);
+  assert(px>W*.18&&px<W*.82&&py>H*.54&&py<H*.8);
+  assert(bx>W*.26&&bx<W*.74&&by<py);
+  assert(hypot(x,z-court.center)<court.rim-1.2);
+  dodge([Math.sign(x),Math.sign(z)]);advance(30);
+  assert(abs(P.x)<11&&abs(P.z-z)>1);assert(P.safe>0)
+ }
+ start(0);S.next=100;keys.KeyD=true;advance(105);assert(P.x>6);
+ dodge([1,0]);assert(P.dx>0);
+ start(1);S.next=100;keys.KeyW=true;advance(87);assert(P.z>4.2);
+ dodge([0,1]);assert(P.dz>0);
+ // Retreat to a distant corner and stay there until impact. A protected corner
+ // would let the player ignore the attack indefinitely.
+ for(let phase of [1,2])for(const [x,z] of corners){
+  start(0);aimAt(x,z);B.x=-Math.sign(x)*1.75;S.phase=phase;S.index=phase===2?0:2;warn();
+  let a=attacks[0];assert.equal(a.kind,2);
+  const eta=warning(a);
+  advance(Math.floor(eta*100)-2);assert.equal(P.hp,5);advance(6);assert.equal(P.hp,4);
+  start(2);aimAt(x,z);S.phase=phase;S.index=phase===2?3:2;warn();a=attacks[0];
+  assert.equal(a.kind,9);assert(distanceTo(a,x,z)<0);
+  assert(abs(a.x)+1.96<court.side&&a.z-1.96>court.back&&a.z+1.96<court.front);
+  for(let j=0;j<170;j++){
+   const d=hypot(a.x-P.x,a.z-P.z);
+   joyX=(a.x-P.x)/max(d,.8);joyZ=(a.z-P.z)/max(d,.8);tick(.01)
+  }
+  assert(distanceTo(a,P.x,P.z)>0);assert.equal(P.hp,5);
+  start(2);aimAt(x,z);S.phase=phase;S.index=0;warn();
+  assert.equal(attacks.length,3);assert.equal(attacks[0].x,x);assert.equal(attacks[0].z,z);
+  for(const f of attacks)assert(abs(f.x)<=12&&f.z>=-6&&f.z<=8);
+ }
+ for(let [width,height] of [[320,640],[844,390],[1024,768],[1440,900],[680,680]]){
+  innerWidth=width;innerHeight=height;resize();
+  start(1);S.next=100;
+  for(let [x,z] of corners){
+   aimAt(x,z);fightDraw();
+   const [px,py]=ground(P.x,P.z),[sx,sy]=ground(P.x-1.08,P.z+.23);
+   assert(min(px,sx)>W*.13&&max(px,sx)<W*.87&&py>H*.56&&py<H*.8&&sy<H*.8)
+  }
+ }
+ console.log('24 x 14 court, keyboard, stick, edge dashes, corner hits, safe zones and five aspect ratios OK')
+`)
