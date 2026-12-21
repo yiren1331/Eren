@@ -1,13 +1,16 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 const html=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
 const source=html.split('<script>')[1].split('</script>')[0];
+const takes=Array.from(html.matchAll(/<script id="(take[0-3]-[0-9]+)" type="application\/octet-stream">([a-zA-Z0-9+\/=]+)<\/script>/g));
+assert.equal(takes.length,27);
 const saved={'drumBest1':'18.52'};
 function boot(tests){
  const mock=new Proxy({globalAlpha:1},{get:(o,k)=>o[k]??(()=>({addColorStop(){}}))});
  const nodes={},events={},node=()=>({clientWidth:86,dataset:{},style:{setProperty(){}},classList:{toggle(){},remove(){},add(){}},setPointerCapture(){},getBoundingClientRect(){return {width:100,height:100,left:40,top:40}},querySelector(){return node()},querySelectorAll(){return []},getContext:()=>mock,focus(){},blur(){},setAttribute(){},addEventListener(){}});
  const doc={getElementById:id=>nodes[id]??=node(),createElement:node,body:node(),documentElement:node(),querySelector:node,addEventListener(){}};
  doc.getElementById('reader').hidden=true;
- const m={document:doc,matchMedia:()=>({matches:true}),console,assert,navigator:{maxTouchPoints:5},localStorage:{getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v},Path2D:class{moveTo(){} lineTo(){} arc(){} closePath(){}},requestAnimationFrame(){},addEventListener(k,f){events[k]=f},events,innerWidth:844,innerHeight:390,devicePixelRatio:2,performance};
+ for(const [,id,data] of takes)doc.getElementById(id).textContent=data;
+ const m={document:doc,atob,matchMedia:()=>({matches:true}),console,assert,navigator:{maxTouchPoints:5},localStorage:{getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v},Path2D:class{moveTo(){} lineTo(){} arc(){} closePath(){}},requestAnimationFrame(){},addEventListener(k,f){events[k]=f},events,innerWidth:844,innerHeight:390,devicePixelRatio:2,performance};
  return vm.runInNewContext(source+'\n'+tests,m)
 }
 boot(`
@@ -207,4 +210,50 @@ boot(`
  mode='end';assert.equal(wantedCue(),3);
  home();assert.equal(wantedCue(),0);
  console.log('Four embedded arrangements, cue transitions and gesture gate OK')
+`);
+// New sound bank and the two motion settings. No Web Audio device required.
+assert.equal(new Set(takes.map(t=>t[2])).size,27);
+boot(`
+ let n=0;
+ for(let k=0;k<4;k++)for(let i=0;i<takePitch[k].length;i++){
+  const x=sculptVoice(k,i);
+  assert(x.length>voiceRate*.5&&x.length<voiceRate*.81);
+  assert.equal(x[0],0);assert.equal(x[x.length-1],0);
+  let peak=0,sum=0;
+  for(const s of x){peak=max(peak,abs(s));sum+=s*s}
+  assert(peak<.92&&peak>.18&&sqrt(sum/x.length)>.03);n++
+ }
+ assert.equal(n,27);
+ for(const low of [true,false]){
+  reduced=low;
+  for(let k=0;k<4;k++){
+   start(2);switchWeapon(k);held=true;
+   let skill=false,fast=false,progress=new Set();
+   for(let i=0;i<1100&&S.landed[k]<(k===0?25:arsenal[k].cycle+5);i++){
+    tick(.01);
+    for(const w of waves){
+     assert.equal(w.kind,k);assert.equal(abs(w.hand),1);
+     progress.add(w.term);fast||=w.rapid;
+     for(const d of [-1,0,1]){
+      const [x,y]=wavePoint(w,1,d),[bx,by]=project(B.x,2.43,B.z-1);
+      assert(hypot(bx-x,by-y)<.001);
+      assert(wavePoint(w,.5,d).every(Number.isFinite))
+     }
+    }
+    if(i%7===0)paintWaves();
+    if(S.skillTime){
+     if(!skill){assert.equal(S.skillKind,k);assert.equal(S.bursts.some(f=>f.skill),!low)}
+     skill=true
+    }
+    if(low)assert.equal(S.bursts.length,0)
+   }
+   assert(skill);if(k===0)assert.equal(progress.size,24);assert.equal(fast,k===3);
+   start(1);switchWeapon(k);held=true;
+   for(let i=0;i<45&&!waves.length;i++)tick(.01);
+   assert.equal(waves.length,1);held=false;switchWeapon((k+1)%4);
+   for(let i=0;i<80;i++)tick(.01);
+   assert.equal(S.landed[k],1);assert.equal(S.combo,1);
+  }
+ }
+ console.log('27 voices, four trajectories, skills, in-flight swaps and reduced motion OK')
 `);
