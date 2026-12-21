@@ -25,7 +25,7 @@ for(let i=0;i<3;i++){
 const paths=new Set();
 let log=[];
 for(let i=0;i<3;i++)for(let w=0;w<4;w++){
- journey.mask=0;enterWorld();walkTo(i);assert.equal(mode,'map');for(let j=0;j<45;j++)walk(.01);assert.equal(mode,'map');
+ enterWorld();walkTo(i);assert.equal(mode,'map');for(let j=0;j<45;j++)walk(.01);assert.equal(mode,'map');
  for(let j=0;j<230&&mode==='map';j++){walk(.01);if(j%31===0)drawMap()}
  assert.equal(mode,'play');assert.equal(stage,i);switchWeapon(w);held=true;
  const hits=[];const orig=impact;impact=(wave)=>{const v=verses[S.poem];assert.equal(wave.ch,v.lines[floor(S.progress/7)][S.progress%7]);hits.push(wave.ch);orig(wave)}
@@ -49,14 +49,18 @@ for(let i=0;i<3;i++)for(let w=0;w<4;w++){
 }
 console.log('boss,weapon,hits,poems,health,slow ticks,win',JSON.stringify(log));console.log('patterns',Array.from(paths));
 assert.equal(paths.size,10);
-journey.mask=0;enterWorld();let joy=$('joy');joy.onpointerdown({pointerId:20,clientX:90,clientY:44,preventDefault(){}});assert(joyZ>.8);
+assert.equal(feats.earned.still,undefined);
+for(const id of ['regular','wind','clean','tour','sky','double','drummer','deep','sing','petals'])assert(feats.earned[id],id);
+assert.deepEqual(feats.victories,[5,4,4]); // includes legacy lion time
+
+assert.equal(journey.mask,7);newRoute();assert.equal(journey.mask,7);let joy=$('joy');joy.onpointerdown({pointerId:20,clientX:90,clientY:44,preventDefault(){}});assert(joyZ>.8);
 for(let i=0;i<200&&mode==='map';i++)walk(.01);assert.equal(stage,1);assert.equal(mode,'play');
 let pad=$('pad');pad.onpointerdown({currentTarget:pad,button:0,pointerId:5,clientX:720,clientY:284,preventDefault(){}});
 for(let i=0;i<160;i++)tick(.01);
-pad.onpointermove({pointerId:5,clientX:720,clientY:230});assert.ok(P.dash&&held);
+pad.onpointermove({pointerId:5,clientX:720,clientY:230});assert.ok(P.dash&&held);assert.equal(S.inputs,1);
 let was=weapon;pad.onpointermove({pointerId:5,clientX:720,clientY:284});pad.onpointermove({pointerId:5,clientX:720,clientY:335});assert.notEqual(weapon,was);
 for(let j=0;j<4800&&mode==='play';j++){if(j%47===0)switchWeapon((weapon+1)%4);tick(.01)}
-assert.equal(S.won,false);assert(S.max>28);console.log('undodged',S.max,P.hp,S.cards.length);
+assert.equal(S.won,false);assert(S.max>28);assert(feats.earned.band);assert(!feats.earned.still);console.log('undodged',S.max,P.hp,S.cards.length);
 start(0);let n=journey.history.length;held=true;while(S.combo<12)tick(.01);held=false;for(let j=0;j<260;j++)tick(.01);assert.equal(S.combo,0);assert.equal(journey.history.length,n);
 start(0);held=true;while(S.combo<27)tick(.01);B.hp=80;
 for(let j=0;j<900&&mode==='play';j++)tick(.01);
@@ -74,8 +78,111 @@ for(let i=0;i<24;i++){
  assert.equal(c.author,verses[i].author);assert.equal(c.dynasty,'唐');assert.equal(c.title,verses[i].name);
 }
 assert.equal(Object.keys(journey.archive).length,24);
+assert(feats.earned.poet);
+
 innerWidth=390;innerHeight=844;resize();assert.equal(W,844);assert.equal(H,390);
 assert.deepEqual(localPoint({clientX:375,clientY:28}),[28,15]);
 
 `)
 boot(`assert(journey.history.length>10);assert.equal(Object.values(journey.archive).reduce((n,a)=>n+a.count,0),journey.history.length);console.log('restored',Object.keys(journey.archive).length,journey.history.length);gallery();settings();home();`)
+// Independent old-format save. Test migration, all inputs and real rematches.
+// This in-memory storage fixture is never connected to browser data.
+saved.fourSeasonsV4=JSON.stringify({next:0,mask:7,bests:[24,23,22],instrument:1,archive:{},history:[]});
+boot(`
+assert.equal(feats.victories.join(','),'1,1,1');assert(feats.earned.tour);
+assert.equal(weapon,1);assert.equal(journey.bests[0],24);
+assert.equal(medals.length,16);
+for(const f of ['icon','color','id','title','rule','motif'])assert.equal(new Set(medals.map(m=>m[f])).size,16);
+assert.equal(new Set(medals.map(m=>[m.voiceKey,m.notes,m.interval].join())).size,16);
+const data=arsenal.map((a,i)=>sculptVoice(i)),signatures=new Set();
+for(const samples of data){
+ let power=0,cross=0;
+ for(let j=0;j<samples.length;j++){
+  assert(Number.isFinite(samples[j])&&abs(samples[j])<=1.001);
+  power+=samples[j]**2;if(samples[j]*samples[j-1]<0)cross++
+ }
+ assert(sqrt(power/samples.length)>.03);signatures.add(cross)
+}
+assert.equal(signatures.size,4);
+newRoute();assert.equal(journey.mask,7);
+for(let i=0;i<3;i++){
+ enterWorld();let [x,y]=onRoad(i,1);
+ mapTap({clientX:x*W,clientY:y*H,preventDefault(){}});
+ for(let j=0;j<300&&mode==='map';j++)walk(.01);
+ assert.equal(mode,'play');assert.equal(stage,i);
+ if(i===0)events.keydown({code:'Space',preventDefault(){}});
+ if(i===1)$('evade').onpointerdown({preventDefault(){}});
+ if(i===2)game.onpointerdown({pointerType:'mouse',button:2});
+ assert.equal(S.inputs,1);assert(P.dash>0);
+ P.cd=.5;dodge();assert.equal(S.inputs,2); // pressed in cooldown
+ P.cd=.06;dodge();for(let j=0;j<9;j++)tick(.01);
+ assert.equal(S.inputs,3);assert(!P.queue);
+ B.hp=1;held=true;
+ for(let j=0;j<1000&&mode==='play';j++)tick(.01);
+ assert(S.won);assert.equal(feats.victories[i],2);assert(!feats.earned.still)
+}
+assert(!feats.earned.regular);
+start(0);for(let i=0;i<3100&&mode==='play';i++)tick(.01);
+assert(!S.won&&feats.earned.silent&&!feats.earned.still);
+let stationary=0,walkOnly=0,heals=0,blocks=0,fast=0,slams=0;
+const originalImpact=impact;
+impact=w=>{
+ const before=baseDamage(w,S.combo+1);
+ if(w.kind===1&&w.skill){assert.equal(before-baseDamage({...w,skill:false},S.combo+1),18);slams++}
+ originalImpact(w)
+};
+for(let i=0;i<3;i++)for(let k=0;k<4;k++)for(const move of [false,true]){
+ newRoute();assert.equal(journey.mask,7);switchWeapon(k);
+ walkTo(i);for(let j=0;j<250&&mode==='map';j++)walk(.01);
+ assert.equal(mode,'play');held=true;
+ const prev=feats.victories[i];let lastCombo=0;
+ for(let j=0;j<6800&&mode==='play';j++){
+  if(move){joyX=cos(S.t*1.23);joyZ=sin(S.t*1.23)}
+  const g=S.guard,hp=P.hp;
+  tick(.01);assert(S.combo>=lastCombo);lastCombo=S.combo;
+  if(g>.02&&!S.guard)blocks++;
+  if(P.hp>hp)heals++;
+  if(S.rapid&&P.cdHit>.11&&P.cdHit<.15)fast++;
+  if(j%167===0)fightDraw()
+ }
+ assert.equal(S.inputs,0);assert.equal(mode,'end');assert.equal(feats.victories[i],prev+Number(S.won));
+ if(S.won){
+  if(move)walkOnly++;else stationary++;
+  assert(feats.earned.still);
+  assert(feats.earned.regular);
+  const old=JSON.stringify(journey),wonIds=S.awards.join();
+  replay();for(let n=0;n<900&&mode==='play';n++)tick(.01);
+  assert.equal(JSON.stringify(journey),old);assert.equal(S.awards.join(),wonIds)
+ }
+}
+console.log('stationary, moving, blocks, slams, heals, rapid ticks',stationary,walkOnly,blocks,slams,heals,fast);
+assert(heals&&blocks&&slams&&fast);assert(walkOnly>stationary);assert(feats.earned.last);
+start(0);switchWeapon(0);held=true;
+for(let i=0;i<5000&&mode==='play';i++){
+ if(S.combo===6)switchWeapon(1);if(S.combo===11)switchWeapon(2);if(S.combo===15)switchWeapon(3);
+ for(const a of attacks)if(!a.done&&atRisk(a)&&warning(a)<=.225)dodge();
+ tick(.01)
+}
+assert(feats.earned.wind&&feats.earned.band);
+for(let j=0;j<verses.length;j++)if(!journey.archive[verses[j].id]){
+ start(0);S.poem=j;S.used=[j];held=true;
+ while(!S.pages)tick(.01)
+}
+assert(feats.earned.poet);
+home();assert.equal(feats.toggles,0);
+for(let i=0;i<4;i++)$('audio').onclick();
+settings();$('sfx').oninput({target:{value:58}});$('loopBgm').onchange({target:{checked:false}});
+assert.equal(feats.toggles,4);assert(!feats.earned.switch);
+`)
+boot(`
+assert.equal(feats.toggles,4);assert.equal(sound.sfx,58);
+settings();$('unmute').onchange({target:{checked:true}});$('unmute').onchange({target:{checked:false}});
+$('stopBgm').onclick();$('stopBgm').onclick();home();$('audio').onclick();
+assert.equal(feats.toggles,9);assert(!feats.earned.switch);
+$('audio').onclick();assert(feats.earned.switch);const earned=feats.earned.switch;
+$('audio').onclick();$('audio').onclick();assert.equal(feats.earned.switch,earned);
+assert.equal(honorQueue.filter(m=>m.id==='switch').length,1);honorTick(500);assert(!$('trophyToast').hidden);
+honors();for(let m of medals){$('badge'+m.index).onclick();assert($('relic').innerHTML.includes(m.rule));$('hear').onclick()}
+assert.equal(Object.keys(feats.earned).length,16);
+`)
+boot(`assert.equal(Object.keys(feats.earned).length,16);assert.equal(feats.toggles,12);assert.equal(journey.mask,7);console.log('16 achievements and replay persistence OK')`)
