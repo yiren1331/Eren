@@ -172,23 +172,25 @@ for(let j=0;j<verses.length;j++)if(!journey.archive[verses[j].id]){
  while(!S.pages)tick(.01)
 }
 assert(feats.earned.poet);
-home();assert.equal(feats.toggles,0);
+home();assert(!switchRun);
 for(let i=0;i<4;i++)$('audio').onclick();
 settings();$('sfx').oninput({target:{value:58}});$('loopBgm').onchange({target:{checked:false}});
-assert.equal(feats.toggles,4);assert(!feats.earned.switch);
+assert(!switchRun);assert(!feats.earned.switch);
 `)
 boot(`
-assert.equal(feats.toggles,4);assert.equal(sound.sfx,58);
+assert(!switchRun);assert.equal(sound.sfx,58);
 settings();$('unmute').onchange({target:{checked:true}});$('unmute').onchange({target:{checked:false}});
 $('stopBgm').onclick();$('stopBgm').onclick();home();$('audio').onclick();
-assert.equal(feats.toggles,9);assert(!feats.earned.switch);
+assert.equal(switchRun.count,1);assert(!feats.earned.switch);
+for(let j=0;j<8;j++)$('audio').onclick();
+assert.equal(switchRun.count,9);assert(!feats.earned.switch);
 $('audio').onclick();assert(feats.earned.switch);const earned=feats.earned.switch;
 $('audio').onclick();$('audio').onclick();assert.equal(feats.earned.switch,earned);
 assert.equal(honorQueue.filter(m=>m.id==='switch').length,1);honorTick(500);assert(!$('trophyToast').hidden);
 honors();for(let m of medals){$('badge'+m.index).onclick();assert($('relic').innerHTML.includes(m.rule));$('hear').onclick()}
 assert.equal(Object.keys(feats.earned).length,16);
 `)
-boot(`assert.equal(Object.keys(feats.earned).length,16);assert.equal(feats.toggles,12);assert.equal(journey.mask,7);console.log('16 achievements and replay persistence OK')`)
+boot(`assert.equal(Object.keys(feats.earned).length,16);assert(!switchRun);assert.equal(journey.mask,7);console.log('16 achievements and replay persistence OK')`)
 // The four arrangements ship inside index.html, including for file:// play.
 const musicParts=[...html.matchAll(/<script id="music(\d)" type="application\/octet-stream">([A-Za-z0-9+/=]+)<\/script>/g)];
 assert.equal(musicParts.length,4);
@@ -348,7 +350,8 @@ saved.fourSeasonsV4=JSON.stringify({next:24,mask:1,instrument:2,archive:{tang01:
 boot(`
  assert.equal(journey.archive.tang01.count,4);assert.equal(journey.archive.tang01.first,11);
  assert.equal(feats.earned.still,22);assert.equal(weapon,2);assert.equal(feats.victories[0],1);
- turnedSwitch();assert(feats.earned.switch);
+ $('audio').onclick();assert.equal(switchRun.count,1);assert(!feats.earned.switch);
+ for(let i=0;i<9;i++)$('audio').onclick();assert(feats.earned.switch);
  const file=decodeProgress(${JSON.stringify(exported)},true);
  mergeImport(file);const count=journey.history.length;
  mergeImport(file);assert.equal(journey.history.length,count);assert.equal(weapon,2);
@@ -379,58 +382,94 @@ for(const input of [undefined,'corrupt']){
 boot(`
  const set=localStorage.setItem;
  localStorage.setItem=(key,value)=>{if(JSON.parse(value).history.length)throw Error('quota');set(key,value)};
- turnedSwitch();assert(localOK&&!storageFault);
+ journey.instrument=3;saveJourney();assert(localOK&&!storageFault);
  assert.equal(JSON.parse(localStorage.getItem(saveKey)).history.length,0);
  localStorage.setItem=()=>{throw Error('denied')};
- turnedSwitch();assert(storageFault);assert.equal($('saveLabel').textContent,'仅本次有效');
+ journey.instrument=0;saveJourney();assert(storageFault);assert.equal($('saveLabel').textContent,'仅本次有效');
  assert(decodeProgress(packed(),true).earned.double);
  localStorage.setItem=set;events.pagehide();assert(!storageFault)
 `);
 boot(`
- assert(feats.earned.double&&feats.earned.switch);assert.equal(feats.toggles,12);
+ assert(feats.earned.double&&feats.earned.switch);assert(!switchRun);
  assert.equal(journey.history.length,3);assert.equal(journey.archive.tang01.first,11);
  console.log('Autosave: mid-fight reload, migration, import, tab merge, recovery, quota and blocked storage OK')
 `)
 
-// Each saved counter value from 0 to 11 gets exactly one home speaker tap.
-// Only an existing 9/10 may result in a new medal on that tap.
-for(let prev=0;prev<=11;prev++){
- for(const key of Object.keys(saved))delete saved[key];
- boot(`for(let j=0;j<${prev};j++)$('audio').onclick()`);
+// The switch medal requires one live run. Only the award, never a partial
+// run, may come from storage, an imported save or another tab.
+const freshSwitch=()=>{for(const k of Object.keys(saved))delete saved[k]};
+for(const oldCount of [1,8,9,10,100]){
+ freshSwitch();
+ saved.fourSeasonsV4=JSON.stringify({bests:[],history:[],archive:{},feats:{toggles:oldCount,earned:{still:42}}});
  boot(`
-  assert.equal(feats.toggles,${prev});assert.equal(honorQueue.length,0);
-  const earlier=feats.earned.switch;
-  $('audio').onclick();
-  assert.equal(feats.toggles,${prev+1});
-  assert.equal(!!feats.earned.switch,${prev>=9});
-  assert.equal(honorQueue.length,${prev===9?1:0});
-  if(earlier)assert.equal(feats.earned.switch,earlier);
-  honorTick(performance.now());
-  if(${prev}<9){
-   assert(!$('switchHint').hidden);assert($('switchHint').textContent.includes('${prev+1} / 10'));
-   honorTick(performance.now()+2100);assert($('switchHint').hidden)
-  }
-  if(${prev}===9)assert($('trophyToast').innerHTML.includes('10 / 10'))
+  assert(!feats.earned.switch);assert.equal(feats.earned.still,42);
+  assert(!('toggles' in JSON.parse(packed()).feats));
+  $('audio').onclick();assert.equal(switchRun.count,1);assert(!feats.earned.switch);
+  mergeImport(decodeProgress({bests:[],history:[],archive:{},feats:{toggles:99,earned:{still:42}}},true));
+  assert(!switchRun&&!feats.earned.switch)
  `)
 }
-for(const key of Object.keys(saved))delete saved[key];
+freshSwitch();
+saved.fourSeasonsV4=JSON.stringify({bests:[],archive:{},feats:{toggles:28,earned:{switch:12345}}});
 boot(`
- settings();
- const mute=value=>$('unmute').onchange({target:{checked:value}});
- mute(false);assert.equal(feats.toggles,0);
- mute(true);mute(true);assert.equal(feats.toggles,1);
- assert($('listenHint').textContent.includes('1 / 10'));
- for(let j=0;j<8;j++)$('stopBgm').onclick();
- mute(true);assert.equal(feats.toggles,9);assert(!feats.earned.switch);
- $('bgm').oninput({target:{value:'8'}});$('loopBgm').onchange({target:{checked:false}});
- assert.equal(feats.toggles,9);events.pagehide()
+ for(let i=0;i<15;i++)$('audio').onclick();
+ assert.equal(feats.earned.switch,12345);assert(!switchRun);assert.equal(honorQueue.length,0)
+`);
+for(const control of ['audio','unmute','stopBgm']){
+ freshSwitch();
+ boot(`
+  let clock=100;globalThis.performance={now:()=>clock};
+  const id='${control}';
+  if(id!=='audio')settings();
+  const tapSwitch=()=>id==='unmute'?$('unmute').onchange({target:{checked:!sound.mute}}):$(id).onclick();
+  for(let i=1;i<=9;i++){
+   tapSwitch();assert.equal(switchRun.count,i);assert(!feats.earned.switch);
+   assert(switchRun.hint.textContent.includes(i+' / 10'));clock+=170
+  }
+  clock+=2001;tapSwitch();assert.equal(switchRun.count,1);assert(!feats.earned.switch);
+  clock+=2001;honorTick(clock);assert(!switchRun);assert.equal(honorQueue.length,0);
+  for(let j=1;j<=9;j++){
+   clock+=2000;tapSwitch();assert.equal(switchRun.count,j);assert.equal(honorQueue.length,0)
+  }
+  assert(!feats.earned.switch);assert(!JSON.parse(packed()).feats.earned.switch);
+  clock+=2000;tapSwitch();assert(feats.earned.switch);assert(!switchRun);
+  const when=feats.earned.switch;
+  for(let i=0;i<10;i++)tapSwitch();
+  assert.equal(feats.earned.switch,when);assert.equal(honorQueue.length,1);
+  honorTick(clock);assert($('trophyToast').innerHTML.includes('连续切换 10 / 10'))
+ `);
+ boot(`assert(feats.earned.switch);assert.equal(honorQueue.length,0);assert(!switchRun)`)
+}
+freshSwitch();
+boot(`
+ for(let j=0;j<9;j++)$('audio').onclick();
+ assert.equal(switchRun.count,9);events.pagehide();assert(!switchRun);
+ assert(!JSON.parse(localStorage.getItem(saveKey)).feats.earned.switch)
 `);
 boot(`
- assert.equal(feats.toggles,9);assert(!feats.earned.switch);
- $('audio').onclick();assert(feats.earned.switch);assert.equal(honorQueue.length,1);
- $('audio').onclick();assert.equal(honorQueue.length,1)
+ $('audio').onclick();assert.equal(switchRun.count,1);
+ for(let j=0;j<8;j++)$('audio').onclick();
+ events.blur();assert(!switchRun);
+ $('audio').onclick();assert.equal(switchRun.count,1);
+ settings();assert(!switchRun);
+ const mute=()=> $('unmute').onchange({target:{checked:!sound.mute}});
+ for(let i=0;i<9;i++)mute();
+ $('unmute').onchange({target:{checked:sound.mute}});
+ assert.equal(switchRun.count,9);
+ $('stopBgm').onclick();assert.equal(switchRun.count,1);assert(!feats.earned.switch);
+ $('stopBgm').onclick();assert.equal(switchRun.count,2);
+ sound.playing=false;updatePlayer();assert(!switchRun);
+ for(let i=0;i<5;i++){mute();$('stopBgm').onclick()}
+ assert.equal(switchRun.count,1);assert(!feats.earned.switch);
+ $('bgm').oninput({target:{value:'35'}});assert(!switchRun);
+ mute();$('loopBgm').onchange({target:{checked:true}});assert(!switchRun);
+ mute();home();assert(!switchRun);$('audio').onclick();assert.equal(switchRun.count,1);
+ checkSwitchInput({target:{closest:()=>({id:'guide'})}});assert(!switchRun);
+ assert(!feats.earned.switch);
+ mergeImport(decodeProgress({bests:[],history:[],archive:{},feats:{earned:{switch:56789}}},true));
+ assert.equal(feats.earned.switch,56789);assert.equal(honorQueue.length,0)
 `);
-console.log('Speaker achievement: 0–11 saved switches, repeated mute events, progress hints, settings, reopen and one-time award OK')
+console.log('Switch streak OK: three controls, exact tenth, timeout, interruptions, reload, imports and legacy awards')
 
 // Mobile gestures at both physical display orientations. No graphics or device storage needed.
 boot(`

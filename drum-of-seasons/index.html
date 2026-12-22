@@ -403,7 +403,10 @@ body.playing #saveHub{display:none}
 }
 
 #switchHint{position:absolute;top:calc(100% + 8px);right:0;padding:.46em .88em;border-radius:5px;background:#09292ff5;border:1px solid #edcf8790;color:#ffdfa1;font:clamp(14px,1.8vmin,17px) Song;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #0d242557}
-body.playing #switchHint{display:none}
+#listenHint.switchRun{position:relative;color:#ffdfa1}
+.switchRun:after{content:'';position:absolute;inset:auto 8% 0;height:2px;background:#eec577;transform-origin:left;transform:scaleX(var(--left,1));pointer-events:none}
+body.low .switchRun:after{display:none}
+body.playing #switchHint{font-size:14px;padding:.28em .65em}
 /* Keep the header and footer visible. Only the lists shrink on short screens. */
 #overlay.gallery .panel,#overlay.awards .panel{display:flex;flex-direction:column;overflow:hidden;max-height:min(91vmin,100%);min-height:0}
 #overlay.gallery #info,#overlay.awards #info{display:flex;flex-direction:column;min-height:0}
@@ -929,6 +932,7 @@ async function chooseAudio(file){
  }catch(e){if(seq===loadNumber)fallback()}
 }
 function updatePlayer(){
+ if(switchRun?.control==='stopBgm'&&switchRun.on!==sound.playing)resetSwitchRun();
  if(mode!=='settings')return;
  $('track').textContent=(sound.local?(sound.name||'正在读取音频'):'原创华乐 · 关山晚渡')+(fileMsg?'　'+fileMsg:'');
  $('stopBgm').textContent=sound.playing?'停止':'播放';
@@ -944,24 +948,24 @@ function settings(){
  dialog('音律与画面','乐坊设置',h,'返回主画面',home,'',null,home,'settings');
  for(let i=0;i<4;i++)$('listen'+i).onclick=()=>tryMusic(i);
  for(let id of ['all','bgm','sfx']){
-  const set=v=>{sound[id]=clamp(Math.round(v),0,100);$(id).value=sound[id];$(id+'Num').textContent=sound[id];mixSound()};
+  const set=v=>{resetSwitchRun();sound[id]=clamp(Math.round(v),0,100);$(id).value=sound[id];$(id+'Num').textContent=sound[id];mixSound()};
   $(id).oninput=e=>set(+e.target.value);$(id).onchange=()=>{if(id!=='bgm')chime(0)};
   const slide=e=>{if(!rotated)return;e.preventDefault();let r=$(id).getBoundingClientRect();set(100*(e.clientY-r.top)/r.height)};
   $(id).onpointerdown=e=>{if(rotated){$(id).setPointerCapture(e.pointerId);slide(e)}};
   $(id).onpointermove=e=>{if($(id).hasPointerCapture(e.pointerId))slide(e)}
  }
  $('low').checked=reduced;
- $('low').onchange=e=>{reduced=sound.low=e.target.checked;mixSound();if(reduced)wind.clearRect(0,0,W,H)};
- $('loopBgm').onchange=e=>{sound.loop=e.target.checked;mixSound()};
+ $('low').onchange=e=>{resetSwitchRun();reduced=sound.low=e.target.checked;mixSound();if(reduced)wind.clearRect(0,0,W,H)};
+ $('loopBgm').onchange=e=>{resetSwitchRun();sound.loop=e.target.checked;mixSound()};
  $('unmute').onchange=e=>{
   // Repeated notifications of the same checkbox value are not another switch.
   if(sound.mute===e.target.checked)return;
-  sound.mute=e.target.checked;mixSound();unlock();turnedSwitch()
+  sound.mute=e.target.checked;mixSound();unlock();turnedSwitch('unmute',sound.mute)
  };
  $('selectBgm').onclick=()=>$('pickAudio').click();
- $('pickAudio').onchange=e=>{let f=e.target.files[0];if(!f)return;unlock();sound.local=true;sound.playing=true;chooseAudio(f);e.target.value=''};
- $('builtin').onclick=()=>{loadNumber++;clearTrack();sound.local=false;sound.playing=true;fileMsg='';resetScore();mixSound();unlock();updatePlayer()};
- $('stopBgm').onclick=()=>{sound.playing=!sound.playing;resetScore();if(sound.playing&&!sound.local)fileMsg='';if(!sound.playing)custom?.pause();mixSound();unlock();updatePlayer();turnedSwitch()};
+ $('pickAudio').onchange=e=>{resetSwitchRun();let f=e.target.files[0];if(!f)return;unlock();sound.local=true;sound.playing=true;chooseAudio(f);e.target.value=''};
+ $('builtin').onclick=()=>{resetSwitchRun();loadNumber++;clearTrack();sound.local=false;sound.playing=true;fileMsg='';resetScore();mixSound();unlock();updatePlayer()};
+ $('stopBgm').onclick=()=>{sound.playing=!sound.playing;resetScore();if(sound.playing&&!sound.local)fileMsg='';if(!sound.playing)custom?.pause();mixSound();unlock();turnedSwitch('stopBgm',sound.playing);updatePlayer()};
  updatePlayer()
 }
 document.addEventListener('visibilitychange',()=>{
@@ -2616,6 +2620,7 @@ function contactSound(w,big){
  else if(!w.rapid)voice(3,7,.27,.012,master,{life:.24,pan:.17})
 }
 function tryMusic(i){
+ resetSwitchRun();
  unlock();
  const a=arsenal[i],bus=soloBus();if(au)auditionEnd=au.currentTime+5*a.beat+.68;
  for(let j=0;j<6;j++)tune(i,j===4,j,j===5||i===1&&j===2,j*a.beat,bus);
@@ -2849,7 +2854,7 @@ function trailBurst(){
 
 const medals=[
  ['still','人生不需要闪避','仅靠走位或站定击败守将，全程不按键或滑动闪避。','不动如山','#ffd681','M2 23 10 9l3 5 5-10 10 19H2Zm8-14 2 10 6-15 2 14',0,[0,0,-5,7],.17,8],
- ['switch','不要玩，坏了怎么办','累计切换 10 次，跨局保留。主页喇叭、乐坊静音、播放或停止配乐，每次切换都计 1 次。','断弦怪响','#ffab80','M3 12h5l6-7v20l-6-7H3ZM22 4l-4 9 8-2-6 11m5 2 2 2',3,[12,0,12,-3,-8],.089,5],
+ ['switch','不要玩，坏了怎么办','喇叭、静音或配乐，选一个连续按 10 下。开和关各算 1 下，停超过 2 秒或换开关就重来。','断弦怪响','#ffab80','M3 12h5l6-7v20l-6-7H3ZM22 4l-4 9 8-2-6 11m5 2 2 2',3,[12,0,12,-3,-8],.089,5],
  ['band','一个人的乐团','一场战斗中，让四件乐器各命中至少一次。','四音合璧','#f6d4ff','M10 21V7l15-4v14M10 11l15-4M10 21a4 3 0 1 1-8 0 4 3 0 1 1 8 0m15-4a4 3 0 1 1-8 0 4 3 0 1 1 8 0',2,[0,4,7,12],.13,4],
  ['regular','怎么又是你','累计击败同一位守将 3 次。','回马金铃','#ffa66c','M4 15a11 11 0 1 0 4-8L4 11m0-7v7h7M11 16l4-5 4 5-4 5Z',3,[7,12,7,4,7],.12,3],
  ['drummer','敲到你服','一场胜战中，全部命中都来自节令鼓。','雷鼓震岳','#ffc240','drum',0,[-3,4,4,9,-5],.106,12],
@@ -2870,7 +2875,7 @@ const medals=[
 // older snapshots with the latest unlocks before it commits a second copy.
 const saveKey='fourSeasonsV4',saveFormat='drum-of-seasons',saveDBName='DrumOfSeasonsProgress';
 const verseById=new Map(verses.map(p=>[p.id,p]));
-const feats=journey.feats={earned:{},toggles:0,victories:[0,0,0]};
+const feats=journey.feats={earned:{},victories:[0,0,0]};
 let localOK=false,backupOK=false,storageFault=false,saveDB=null,checkingSave=false;
 let lastLocal=null,lastBackup=null,restoreNotice=false,saveBusy=false,queued=false;
 let saveReturn=null,savePending=null,saveGeneration=0,corruptLocal=false;
@@ -2900,7 +2905,7 @@ function normalizeSave(input,file){
  if(!Array.isArray(d.bests)&&!d.archive&&!d.feats&&!Array.isArray(d.history))return null;
  if(file&&(!Array.isArray(d.history)||!Array.isArray(d.bests)||!d.archive||typeof d.archive!=='object'||Array.isArray(d.archive)))return null;
  const saved={archive:{},history:[],earned:{},wins:[0,0,0],mask:(d.mask|0)&7,
-  bests:[0,0,0],toggles:positive(d.feats?.toggles),at:positive(d.savedAt),instrument:clamp(d.instrument|0,0,3)};
+  bests:[0,0,0],at:positive(d.savedAt),instrument:clamp(d.instrument|0,0,3)};
  if(Number.isInteger(d.previous)&&verses[d.previous])saved.previous=d.previous;
  const buckets={};
  if(Array.isArray(d.history))for(const r of d.history){
@@ -2924,7 +2929,7 @@ function normalizeSave(input,file){
   saved.wins[i]=max(positive(d.feats?.victories?.[i]),saved.bests[i]||saved.mask&(1<<i)?1:0);
   if(saved.wins[i])saved.mask|=1<<i
  }
- if(file&&(!Object.keys(saved.archive).length&&!Object.keys(saved.earned).length&&!saved.mask&&!saved.toggles&&!saved.at))return null;
+ if(file&&(!Object.keys(saved.archive).length&&!Object.keys(saved.earned).length&&!saved.mask&&!saved.at))return null;
  return saved
 }
 function mergeProgress(d,preferences=false,importing=false){
@@ -2941,7 +2946,6 @@ function mergeProgress(d,preferences=false,importing=false){
   if(best)journey.bests[i]=best;
   feats.victories[i]=max(feats.victories[i],d.wins[i])
  }
- feats.toggles=max(feats.toggles,d.toggles);
  for(const [id,at] of Object.entries(d.earned))feats.earned[id]=earliest(feats.earned[id],at);
  // Multiset union: repeated imports and tab changes never replay rewards.
  // Legacy histories can contain two occurrences with the same millisecond.
@@ -3076,7 +3080,7 @@ function checkpoint(){
 function enableSaves(){
  readLocal();writeLocal();startBackup();
  $('saveHub').onclick=()=>savePanel();
- addEventListener('pagehide',checkpoint);
+ addEventListener('pagehide',()=>{resetSwitchRun();checkpoint()});
  addEventListener('pageshow',e=>{if(e.persisted)checkpoint()});
  addEventListener('storage',e=>{
   // Receiving a storage event must not create another write in the other tab.
@@ -3097,25 +3101,62 @@ function award(id,quiet=false){
  }
  saveJourney()
 }
-if(feats.toggles>=10)award('switch',true);
 if(max(...feats.victories)>=3)award('regular',true);
 if(countWins()===3)award('tour',true);
 if(Object.keys(journey.archive).length>=24)award('poet',true);
-let switchHintUntil=0;
-function turnedSwitch(){
- // A switch in another tab may have been saved before its storage event arrives.
- readLocal();
- const count=++feats.toggles;
- if(count===10&&!feats.earned.switch)award('switch');else saveJourney();
- const hint=$('switchHint');
- hint.hidden=true;
- if(count>10||count<10&&feats.earned.switch)return;
- const label='声音切换 · 累计 '+count+' / 10';
- if(mode==='settings')$('listenHint').textContent=label;
- if(mode==='menu'&&count<10){
-  hint.textContent=label;hint.hidden=false;switchHintUntil=performance.now()+1900
+// Only the completed medal belongs to the save. Partial runs live in this page.
+const switchGap=2000, switchGoal=10;
+let switchRun=null;
+function resetSwitchRun(){
+ const run=switchRun;
+ if(!run)return;
+ switchRun=null;
+ if(run.hint){
+  run.hint.classList.remove('switchRun');
+  if(run.hint.id==='listenHint'){
+   if(run.hint.textContent===run.label)run.hint.textContent=run.previous
+  }else run.hint.hidden=true
  }
 }
+function turnedSwitch(control,on){
+ const now=performance.now();
+ if(feats.earned.switch||document.hidden||S?.replaying&&mode==='play'){
+  resetSwitchRun();return false
+ }
+ if(switchRun&&(switchRun.control!==control||switchRun.mode!==mode||now>switchRun.deadline||on===switchRun.on))resetSwitchRun();
+ if(!switchRun){
+  const hint=mode==='settings'?$('listenHint'):$('switchHint');
+  switchRun={control,mode,hint,count:0,previous:hint.textContent}
+ }
+ const run=switchRun;
+ run.on=on;run.deadline=now+switchGap;
+ if(++run.count===switchGoal){
+  resetSwitchRun();
+  award('switch');
+  return true
+ }
+ run.label='连续切换 '+run.count+' / '+switchGoal;
+ run.hint.textContent=run.label;
+ run.hint.hidden=false;
+ run.hint.classList.add('switchRun');
+ run.hint.style.setProperty('--left','1');
+ return false
+}
+function showSwitchTime(now){
+ const run=switchRun;
+ if(!run)return;
+ if(run.mode!==mode||feats.earned.switch||now>run.deadline){resetSwitchRun();return}
+ if(!reduced)run.hint.style.setProperty('--left',String(clamp((run.deadline-now)/switchGap)))
+}
+function checkSwitchInput(e){
+ if(!switchRun)return;
+ // Clicking the text of a checkbox forwards a second click to the input.
+ const target=e.target.closest?.('button,input,label');
+ if(target?.id===switchRun.control||target?.control?.id===switchRun.control)return;
+ resetSwitchRun()
+}
+for(const event of ['pointerdown','click','input'])document.addEventListener(event,checkSwitchInput,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSwitchRun()});
 function checkPlay(){
  if(S.landed.every(n=>n>0))award('band');
  if(S.combo===60)award('sky');
@@ -3150,19 +3191,17 @@ function emblem(m,burst=false){
 }
 let toastUntil=0;
 function honorTick(now){
- if(switchHintUntil&&(now>=switchHintUntil||mode!=='menu'||feats.earned.switch)){
-  $('switchHint').hidden=true;switchHintUntil=0
- }
+ if(switchRun)showSwitchTime(now);
  const t=$('trophyToast');
  if(mode==='awards'||!$('reader').hidden||mode==='play'&&S.fin){t.hidden=true;toastUntil=0;return}
  if(now<toastUntil)return;
  if(!honorQueue.length){t.hidden=true;return}
  const m=honorQueue.shift();t.hidden=false;t.style.setProperty('--hue',m.color);
- t.innerHTML=emblem(m,true)+'<div><small>成就达成　·　'+(m.id==='switch'?'累计切换 10 / 10':m.motif)+'</small><strong>'+m.title+'</strong></div>';
+ t.innerHTML=emblem(m,true)+'<div><small>成就达成　·　'+(m.id==='switch'?'连续切换 10 / 10':m.motif)+'</small><strong>'+m.title+'</strong></div>';
  toastUntil=now+1830;medalSound(m)
 }
 function progressFor(m){
- if(m.id==='switch')return min(10,feats.toggles)+' / 10';
+ if(m.id==='switch')return '连续 10 下';
  if(m.id==='regular')return min(3,max(...feats.victories))+' / 3';
  if(m.id==='tour')return countWins()+' / 3';
  if(m.id==='poet')return Object.keys(journey.archive).length+' / 24';
@@ -3300,6 +3339,7 @@ function release(){
  $('stick').style.transform='none';$('pad').classList.remove('on')
 }
 function displayGame(on){
+ resetSwitchRun();
  for(let a of ['menu','splash','foot','breeze'])$(a).hidden=on;
  for(let a of ['play','touch','pause','hurt'])$(a).hidden=!on;
  $('overlay').hidden=true;$('tools').hidden=false;document.body.classList.toggle('playing',on);
@@ -3333,6 +3373,7 @@ function newRoute(){
  enterWorld()
 }
 function home(){
+ resetSwitchRun();
  stopAudition();release();mode='menu';displayGame(false);$('weapons').hidden=true;$('tools').hidden=false;
  $('startText').textContent=startLabel();
  $('start').focus({preventScroll:true})
@@ -3341,6 +3382,7 @@ function resume(){
  release();mode=S.map?'map':'play';last=performance.now();$('touch').inert=false;$('overlay').hidden=true;game.inert=false;gameUi();unlock()
 }
 function dialog(eyebrow,heading,body,label,act,alt='',other=null,close=null,style=''){
+ resetSwitchRun();
  stopListScroll();
  release();$('tools').hidden=true;$('menu').inert=true;game.inert=true;$('touch').inert=true;$('weapons').hidden=true;
  $('overlay').className='screen '+style;$('again').hidden=true;$('overlay').inert=false;
@@ -3387,7 +3429,7 @@ function results(){
 }
 $('start').onclick=newRoute;$('guide').onclick=guide;$('pause').onclick=pauseGame;
 $('awards').onclick=()=>honors();$('hall').onclick=()=>gallery();$('settings').onclick=settings;
-$('audio').onclick=()=>{sound.mute=!sound.mute;unlock();mixSound();turnedSwitch();if(!muted&&feats.toggles!==10)chime(0);$('audio').blur()};
+$('audio').onclick=()=>{sound.mute=!sound.mute;unlock();mixSound();const won=turnedSwitch('audio',sound.mute);if(!muted&&!won)chime(0);$('audio').blur()};
 for(let i=0;i<4;i++){
  const el=$('gear'+i);
  el.onpointerdown=e=>{e.preventDefault();switchWeapon(i)};el.onclick=e=>{if(!e.detail)switchWeapon(i)}
@@ -3404,6 +3446,8 @@ function fullChanged(){let on=document.fullscreenElement||document.webkitFullscr
 document.addEventListener('fullscreenchange',fullChanged);document.addEventListener('webkitfullscreenchange',fullChanged);
 addEventListener('keydown',e=>{
  let code=e.code;
+ if(e.repeat&&['Enter','NumpadEnter','Space'].includes(code)&&['audio','unmute','stopBgm'].includes(e.target?.id)){e.preventDefault();return}
+ if(switchRun&&!['Enter','NumpadEnter','Space'].includes(code))resetSwitchRun();
  if(!$('reader').hidden){if(code==='Escape')fold();return}
  if(code==='Escape'||code==='KeyP'){
   if(e.repeat)return;if(mode==='play'||mode==='map')pauseGame();else if(mode==='paused')resume();else if(mode==='save'){if(savePending)savePanel(saveReturn);else saveReturn()}else if(mode==='awards'){stopAudition();awardsBack()}else if(['guide','settings','gallery'].includes(mode))home();return
@@ -3449,7 +3493,7 @@ for(let evt of ['pointerup','pointercancel','lostpointercapture'])addEventListen
  if(e.pointerId===padId){padId=null;held=false;swipe=null;$('pad').classList.remove('on')}
  if(e.pointerId===joyId){joyId=null;joyX=joyZ=0;$('stick').style.transform='none'}
 });
-addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',pauseGame);
+addEventListener('contextmenu',e=>e.preventDefault());addEventListener('blur',()=>{resetSwitchRun();pauseGame()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});addEventListener('resize',resize);
 function frame(now){
  let raw=(now-last)/1000,dt=clamp(raw,0,.125);last=now;time+=dt;
@@ -3484,12 +3528,12 @@ function downloadSave(){
  }catch{$('saveMessage').textContent='此浏览器不支持下载，请在支持下载的浏览器中游玩。'}
 }
 function mergeImport(d){
+ resetSwitchRun();
  // Import never replaces the current loadout, nor does it play achievement sounds.
  mergeProgress(d,false,true);
  if(countWins()===3)award('tour',true);
  if(Object.keys(journey.archive).length===verses.length)award('poet',true);
- if(feats.toggles>=10)award('switch',true);
- if(max(...feats.victories)>=3)award('regular',true);
+  if(max(...feats.victories)>=3)award('regular',true);
  saveJourney()
 }
 function savePanel(back=home,message=''){
