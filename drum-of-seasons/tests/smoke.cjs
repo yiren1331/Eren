@@ -391,3 +391,43 @@ boot(`
  assert.equal(journey.history.length,3);assert.equal(journey.archive.tang01.first,11);
  console.log('Autosave: mid-fight reload, migration, import, tab merge, recovery, quota and blocked storage OK')
 `)
+
+// Each saved counter value from 0 to 11 gets exactly one home speaker tap.
+// Only an existing 9/10 may result in a new medal on that tap.
+for(let prev=0;prev<=11;prev++){
+ for(const key of Object.keys(saved))delete saved[key];
+ boot(`for(let j=0;j<${prev};j++)$('audio').onclick()`);
+ boot(`
+  assert.equal(feats.toggles,${prev});assert.equal(honorQueue.length,0);
+  const earlier=feats.earned.switch;
+  $('audio').onclick();
+  assert.equal(feats.toggles,${prev+1});
+  assert.equal(!!feats.earned.switch,${prev>=9});
+  assert.equal(honorQueue.length,${prev===9?1:0});
+  if(earlier)assert.equal(feats.earned.switch,earlier);
+  honorTick(performance.now());
+  if(${prev}<9){
+   assert(!$('switchHint').hidden);assert($('switchHint').textContent.includes('${prev+1} / 10'));
+   honorTick(performance.now()+2100);assert($('switchHint').hidden)
+  }
+  if(${prev}===9)assert($('trophyToast').innerHTML.includes('10 / 10'))
+ `)
+}
+for(const key of Object.keys(saved))delete saved[key];
+boot(`
+ settings();
+ const mute=value=>$('unmute').onchange({target:{checked:value}});
+ mute(false);assert.equal(feats.toggles,0);
+ mute(true);mute(true);assert.equal(feats.toggles,1);
+ assert($('listenHint').textContent.includes('1 / 10'));
+ for(let j=0;j<8;j++)$('stopBgm').onclick();
+ mute(true);assert.equal(feats.toggles,9);assert(!feats.earned.switch);
+ $('bgm').oninput({target:{value:'8'}});$('loopBgm').onchange({target:{checked:false}});
+ assert.equal(feats.toggles,9);events.pagehide()
+`);
+boot(`
+ assert.equal(feats.toggles,9);assert(!feats.earned.switch);
+ $('audio').onclick();assert(feats.earned.switch);assert.equal(honorQueue.length,1);
+ $('audio').onclick();assert.equal(honorQueue.length,1)
+`);
+console.log('Speaker achievement: 0–11 saved switches, repeated mute events, progress hints, settings, reopen and one-time award OK')
