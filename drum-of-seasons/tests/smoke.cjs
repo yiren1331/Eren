@@ -314,3 +314,80 @@ boot(`
  }
  console.log('24 x 14 court, keyboard, stick, edge dashes, corner hits, safe zones and five aspect ratios OK')
 `)
+
+// This fixture only uses the mock browser's in-memory storage.
+delete saved.drumBest1;
+delete saved.fourSeasonsV4;
+boot(`
+ start(2);switchWeapon(3);held=true;
+ for(let j=0;j<4000&&mode==='play'&&S.pages<2;j++){
+  for(const a of attacks)if(!a.done&&atRisk(a)&&warning(a)<.215)dodge();
+  tick(.01);
+  if(S.combo===27)assert.equal(JSON.parse(localStorage.getItem(saveKey)).history.length,0)
+ }
+ assert.equal(S.pages,2);assert(!S.finish);assert(feats.earned.double);
+ const disk=JSON.parse(localStorage.getItem(saveKey));
+ assert.equal(disk.history.length,2);assert.equal(disk.feats.earned.double,feats.earned.double);
+ // No pagehide or end screen before the next boot.
+`);
+const exported=saved.fourSeasonsV4;
+boot(`
+ assert.equal(saveCounts().join(','),'2,1,0');
+ assert.equal($('startText').textContent,'继续征途');assert.equal(weapon,3);
+ const d=decodeProgress(packed(),true);
+ assert.equal(d.history[1].original.length,4);assert.equal(d.earned.double,feats.earned.double);
+ mergeImport(d);mergeImport(d);events.pagehide();events.pageshow({persisted:true});
+ assert.equal(journey.history.length,2);assert.equal(saveCounts().join(','),'2,1,0');
+ assert(!decodeProgress('broken',true));assert(!decodeProgress('{"format":"other","bests":[]}',true));
+ assert(!decodeProgress({mask:{toString:null},archive:{}}));
+ assert(!decodeProgress({history:[["not-a-poem",1]],archive:{},bests:[]},true));
+`);
+// Older records with damaged cursors should still keep their rewards.
+saved.fourSeasonsV4=JSON.stringify({next:24,mask:1,instrument:2,archive:{tang01:{first:11,count:4}},
+ history:[{id:'tang01',at:20}],feats:{earned:{still:22},toggles:9}});
+boot(`
+ assert.equal(journey.archive.tang01.count,4);assert.equal(journey.archive.tang01.first,11);
+ assert.equal(feats.earned.still,22);assert.equal(weapon,2);assert.equal(feats.victories[0],1);
+ turnedSwitch();assert(feats.earned.switch);
+ const file=decodeProgress(${JSON.stringify(exported)},true);
+ mergeImport(file);const count=journey.history.length;
+ mergeImport(file);assert.equal(journey.history.length,count);assert.equal(weapon,2);
+ assert(feats.earned.double&&feats.earned.still&&feats.earned.switch);
+ assert.equal(journey.archive.tang01.first,11);
+ const other={...JSON.parse(packed()),bests:[16,20,0],mask:3};
+ other.feats.earned.clean=9;
+ localStorage.setItem(saveKey,JSON.stringify(other));
+ events.storage({key:saveKey,newValue:localStorage.getItem(saveKey)});
+ assert.equal(feats.earned.clean,9);assert.equal(journey.mask,3);
+ mergeImport(decodeProgress({...other,bests:[23,19,0]},true));
+ assert.equal(journey.bests.join(','),'16,19');
+`);
+// Recover a missing or unreadable primary from an independent backup transaction.
+const backupImage=saved.fourSeasonsV4;
+for(const input of [undefined,'corrupt']){
+ saved.fourSeasonsV4=input;
+ boot(`
+  const get={result:${JSON.stringify(backupImage)}},tx={objectStore(){return {get(){return get},put(){}}}};
+  saveDB={transaction(){return tx}};
+  backupProgress();get.onsuccess();tx.oncomplete();
+  assert(restoreNotice&&backupOK&&localOK&&!storageFault);
+  assert.equal(feats.earned.still,22);assert.equal(journey.archive.tang01.first,11);
+  assert.equal(JSON.parse(localStorage.getItem(saveKey)).feats.earned.clean,9);
+  assert.equal(journey.history.length,3);
+ `)
+}
+boot(`
+ const set=localStorage.setItem;
+ localStorage.setItem=(key,value)=>{if(JSON.parse(value).history.length)throw Error('quota');set(key,value)};
+ turnedSwitch();assert(localOK&&!storageFault);
+ assert.equal(JSON.parse(localStorage.getItem(saveKey)).history.length,0);
+ localStorage.setItem=()=>{throw Error('denied')};
+ turnedSwitch();assert(storageFault);assert.equal($('saveLabel').textContent,'仅本次有效');
+ assert(decodeProgress(packed(),true).earned.double);
+ localStorage.setItem=set;events.pagehide();assert(!storageFault)
+`);
+boot(`
+ assert(feats.earned.double&&feats.earned.switch);assert.equal(feats.toggles,12);
+ assert.equal(journey.history.length,3);assert.equal(journey.archive.tang01.first,11);
+ console.log('Autosave: mid-fight reload, migration, import, tab merge, recovery, quota and blocked storage OK')
+`)
