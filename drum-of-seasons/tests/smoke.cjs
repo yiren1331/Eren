@@ -431,3 +431,44 @@ boot(`
  $('audio').onclick();assert.equal(honorQueue.length,1)
 `);
 console.log('Speaker achievement: 0–11 saved switches, repeated mute events, progress hints, settings, reopen and one-time award OK')
+
+// Mobile gestures at both physical display orientations. No graphics or device storage needed.
+boot(`
+ function pane(id,h=1200){
+  const zone={id,isConnected:true,scrollTop:0,scrollHeight:h,clientHeight:180,
+    contains(el){return el===this||el===this.child},setPointerCapture(i){this.pin=i}};
+  zone.child={closest:()=>zone};
+  return zone
+ }
+ function listTestPoint(zone,x,y,t=0,id=7){
+  return {button:0,target:zone.child,clientX:x,clientY:y,pointerId:id,timeStamp:t,isPrimary:true,cancelable:true,preventDefault(){this.stopped=true}}
+ }
+ function listSwipeTest(zone,from,to){
+  beginListDrag(listTestPoint(zone,...from));moveListDrag(listTestPoint(zone,...to,20));
+  endListDrag({...listTestPoint(zone,...to,24),type:'pointerup'})
+ }
+ function eaten(zone,detail=1){
+  const click={target:zone.child,detail,preventDefault(){this.stopped=true},stopImmediatePropagation(){this.blocked=true}};
+  preventListClick(click);return !!click.blocked&&!!click.stopped
+ }
+ for(const name of ['cards','badges','relic','article']){
+  const zone=pane(name);
+  reduced=true;rotated=false;
+  listSwipeTest(zone,[50,170],[50,60]);assert.equal(zone.scrollTop,110);assert.equal(zone.pin,7);
+  assert(!listGlide);assert(!eaten(zone,0));assert(eaten(zone));
+  listSwipeTest(zone,[52,75],[53,151]);assert.equal(zone.scrollTop,34);
+  listSwipeTest(zone,[51,90],[53,93]);assert.equal(zone.scrollTop,34);assert(!eaten(zone));
+  rotated=true;
+  listSwipeTest(zone,[40,205],[160,209]);assert.equal(zone.scrollTop,154);assert(eaten(zone));
+  listSwipeTest(zone,[160,210],[40,216]);assert.equal(zone.scrollTop,34);
+  listSwipeTest(zone,[110,307],[109,207]);assert.equal(zone.scrollTop,134);
+  rotated=false;beginListDrag(listTestPoint(zone,40,140));moveListDrag(listTestPoint(zone,40,55,10,8));assert.equal(zone.scrollTop,134);
+  endListDrag({...listTestPoint(zone,40,55,18),type:'pointercancel'});assert(!listDrag&&!listGlide);
+  reduced=false;listSwipeTest(zone,[50,170],[50,100]);assert(listGlide);
+  glideList(listGlide.last+16);assert(zone.scrollTop>204);stopListScroll();assert(!listGlide)
+ }
+ const list=$('badges');list.scrollHeight=1200;list.clientHeight=200;list.scrollTop=0;
+ listSwipeTest(pane('relic',180),[50,110],[50,30]);assert.equal(list.scrollTop,80);
+ beginListDrag({button:0,target:{closest:()=>null}});assert(!listDrag&&!listGlide);
+ console.log('Mobile list swipes: both orientations, locked cards, taps, cancellation, momentum and details fallback OK')
+`)
