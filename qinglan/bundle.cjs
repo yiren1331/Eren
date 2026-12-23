@@ -1,5 +1,5 @@
 const fs=require('fs'),read=f=>fs.readFileSync(f,'utf8')
-const js=read('source.js').replace('MODEL_BASE64',fs.readFileSync('Qinglan.glb').toString('base64')).replace('LION_DATA',fs.readFileSync('Guardian.glb').toString('base64'))
+const js=read('source.js').replace('MODEL_BASE64',fs.readFileSync('Qinglan.glb').toString('base64')).replace('LION_DATA',fs.readFileSync('Guardian.glb').toString('base64')).replace('TWINS_DATA',fs.readFileSync('Twilight.glb').toString('base64'))
 fs.writeFileSync('game.js',js)
 fs.mkdirSync('outputs',{recursive:true})
-fs.writeFileSync('outputs/Qinglan-V2.1.html',read('index.html').replace(/<script src=.(.*?).><\/script>/g,(_,f)=>'<script>'+read(f)+'</script>')+'\n<!-- Three.js and Reflector\n'+read('LICENSE')+'-->')
+fs.writeFileSync('outputs/Guming-V2.2.html',read('index.html').replace(/<script src=.(.*?).><\/script>/g,(_,f)=>'<script>'+read(f)+'</script>')+'\n<!-- Three.js and Reflector\n'+read('LICENSE')+'-->')

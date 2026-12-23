@@ -48,12 +48,17 @@ function loadGate(base,parent){
  // Analytic occlusion under rails, columns and overhanging eaves
  paint(m,`float ao=1.-.5*exp(-4.*abs(abs(wp.x)-2.88))-.38*exp(-2.*length(vec2(abs(wp.x)-2.1,abs(wp.z+11.)-1.4)));
  diffuseColor.rgb*=max(.35,ao)*(1.-.27*exp(-abs(wp.y-4.31)*2.));`)
- m.normalScale.setScalar(.45);let o=mesh(geo,m);o.castShadow=o.receiveShadow=true;o.name=n.name;parent.add(o);if(n.name.startsWith('Flame'))m.emissive.setHex(0xff8200)
+ m.normalScale.setScalar(.45);let o=mesh(geo,m);o.castShadow=o.receiveShadow=true;o.name=n.name;if(parent===null){
+  const obj=/^(Night|Gold|Azure)/.test(n.name)?bell:bird
+  obj.add(o)
+  if(/^(Azure|Amber)/.test(n.name))m.emissive.setHex(n.name.startsWith('Azure')?0x20dbff:0xff7117)
+ }else parent.add(o);if(n.name.startsWith('Flame'))m.emissive.setHex(0xff8200)
  }
 }
-const gate=add(new T.Group()),lion=add(new T.Group(),0,0,-31)
+const gate=add(new T.Group()),beast=add(new T.Group(),0,0,-31),bell=add(new T.Group(),0,0,-31),bird=add(new T.Group(),0,0,-31);let lion=beast
 loadGate('MODEL_BASE64',gate)
 loadGate('LION_DATA',lion)
+loadGate('TWINS_DATA',null)
 function canvasMap(draw){
  let c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'));return new T.CanvasTexture(c)
 }
@@ -211,8 +216,73 @@ part(new T.ConeGeometry(.56,.35,24),mat(0xc69b59),0,1.86,0)
 part(new T.CylinderGeometry(.566,.57,.035,24),ink,0,1.687,0)
 part(new T.TorusGeometry(.264,.074,7,20),red,0,1.38,0).rotation.x=PI/2
 const scarf=part(new T.BoxGeometry(.16,.055,.89),red,.15,1.22,.52)
-part(new T.CylinderGeometry(.38,.35,.46,20),red,0,1,-.53)
-for(let h of [.77,1.23])part(new T.CylinderGeometry(.39,.39,.048,20),gold,0,h,-.53)
+
+const instruments=['节令鼓','倍大提琴','大提琴','琵琶']
+const names=['青岚关','暮钟城','赤霞台'],bosses=['镇山石狮','永夜钟使','离火朱雀']
+const colors=[0xffd773,0xf3a84a,0xb79cff,0xff78ba]
+let region=0,weapon=0,shield=0,fast=0,stacks=[0,0,0,0],power=0,proc='',until=0,unlocked=false
+const kit=instruments.map(()=>add(new T.Group(),0,0,0,hero))
+part(new T.CylinderGeometry(.38,.35,.46,20),red,0,1,-.53,kit[0])
+for(let h of [.77,1.23])part(new T.CylinderGeometry(.39,.39,.048,20),gold,0,h,-.53,kit[0])
+for(let i=1;i<4;i++){
+ const k=kit[i],wood=mat([0,0x743416,0xc66528,0xf4c272][i])
+ k.position.set(.42,.15,-.29);k.rotation.z=-.27
+ if(i===1)k.scale.setScalar(1.19)
+ if(i===3)k.scale.setScalar(.86)
+ for(let [y,w,h] of [[.47,.32,.39],[.92,i===3?.18:.265,.29]]){
+  const body=part(new T.SphereGeometry(1,18,14),wood,0,y,0,k);body.scale.set(w,h,.19)
+ }
+ part(new T.BoxGeometry(.12,1.17,.11),ink,0,1.27,0,k)
+ part(new T.BoxGeometry(.25,.052,.11),gold,0,.51,-.195,k)
+ for(let j=0;j<4;j++){
+  part(new T.BoxGeometry(.009,1.27,.009),gold,j*.03-.045,1.11,-.2,k)
+  part(new T.SphereGeometry(.051,7,5),gold,j%2?.1:-.1,1.82-j*.07,0,k)
+ }
+ if(i<3)part(new T.BoxGeometry(1.18,.035,.04),gold,-.19,.78,-.26,k).rotation.z=-.32
+ else for(let j=0;j<9;j++)part(new T.BoxGeometry(.24,.022,.025),red,0,.65+j*.081,-.19,k)
+}
+function equip(i){
+ weapon=i;kit.forEach((o,j)=>o.visible=j===i)
+ $('#equip').textContent=instruments[i]+' ↻'
+}
+equip(0)
+$('#equip').onclick=()=>equip((weapon+1)%4)
+let ac,muted=false
+const clips=[]
+function unlock(){
+ if(muted||!window.AudioContext)return
+ try{
+  if(!ac)ac=new AudioContext()
+  if(ac.state==='suspended')ac.resume().catch(()=>{})
+ }catch{$('#sound').textContent='静音';muted=true}
+}
+addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true)
+function sound(i){
+ if(!ac||muted)return
+ if(!clips[i]){
+  const pcm=new Int16Array(Uint8Array.from(atob(takes[i]),c=>c.charCodeAt(0)).buffer)
+  clips[i]=ac.createBuffer(1,pcm.length,24000)
+  clips[i].copyToChannel(Float32Array.from(pcm,x=>x/32768),0)
+ }
+ const s=ac.createBufferSource(),gain=ac.createGain()
+ s.buffer=clips[i];gain.gain.value=.32
+ s.connect(gain).connect(ac.destination);s.start()
+}
+$('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'静音':'有声';unlock()}
+const ward=band(1.18,.082,0xffda44,0,.14,0,hero)
+function perform(t){
+ sound(weapon)
+ const n=++stacks[weapon]
+ attackAt=t+(weapon===3&&fast>0?.1476:.246)
+ if(weapon===3&&fast>0)fast--
+ let word=''
+ if(weapon===0&&n%12===0){shield=t+1.5;word='金钟护体'}
+ if(weapon===1&&n%3===0){power+=18;word='破甲 +18'}
+ if(weapon===2&&n%16===0){hp=Math.min(5,hp+1);word='双弦回春'}
+ if(weapon===3&&n%8===0){fast=4;word='飞花轮指'}
+ if(word){proc=word;until=t+1.1}
+ power+=10
+}
 for(let [parent,r] of [[hero,.79],[lion,2.6]]){
  const o=mesh(new T.PlaneGeometry(2*r,2*r),new T.MeshBasicMaterial({map:halo,color:0x001b20,transparent:true,opacity:.86,depthWrite:false}),0,.036,0,parent)
  o.rotation.x=-PI/2
@@ -242,7 +312,7 @@ let archive={wins:0,counts:Array(8).fill(0),brave:false},round=[],saveMsg='本�
 try{
  const saved=JSON.parse(localStorage.getItem(slot))
  if(saved){
-  if(!Array.isArray(saved.counts)||saved.counts.length!==8||!saved.counts.every(Number.isSafeInteger)||!Number.isSafeInteger(saved.wins))throw Error()
+  if(!validSave(saved))throw Error()
   archive=saved
  }
 }catch{blocked=true;saveMsg='无法读取原存档，本局仅暂存'}
@@ -263,7 +333,7 @@ function inscribe(){
  $('#verse').style.color=tints[i>>1]
  if(n===28){
   archive.counts[i]++
-  if(hits===56){archive.wins++;if(!used)archive.brave=true}
+  
   save()
  }
 }
@@ -272,8 +342,8 @@ function openBook(){
  const box=$('#pages')
  box.replaceChildren()
  const line=(str)=>{const el=document.createElement('p');el.textContent=str;box.append(el)}
- line('青岚关 · '+archive.wins+' 胜　｜　'+saveMsg)
- line((archive.wins?'已达成':'未达成')+' · 初破青岚　击败镇山石狮')
+ line('三境 · '+archive.wins+' 胜　｜　'+saveMsg)
+ line((archive.clears[0]?'已达成':'未达成')+' · 初破青岚　击败镇山石狮')
  line((archive.brave?'已达成':'未达成')+' · 人生不需要闪避　全场未尝试闪避并获胜')
  line('诗藏　'+archive.counts.filter(Boolean).length+' / 8　·　每 28 击完成一首')
  const recent=round.filter((_,j)=>hits>=(j+1)*28)
@@ -285,12 +355,178 @@ function openBook(){
   el.open=recent.includes(i)
   let verse=document.createElement('p');verse.textContent=body.match(/.{7}/g).join('\n');el.append(verse);box.append(el)
  }
- $('#book').showModal()
+ if(!$('#book').open){$('#note').textContent='';$('#book').showModal()}
 }
 $('#shelf').onclick=openBook
 $('#close').onclick=()=>$('#book').close()
 
+
+const city=add(new T.Group()),crater=add(new T.Group())
+const lantern=mat(0xffc454,{emissive:0xff8a28,emissiveIntensity:1.5})
+for(let i=-3;i<=3;i++){
+ const z=-41-Math.abs(i%2)*2,x=i*4.6
+ for(let j=0;j<2+Math.abs(i%3);j++){
+  part(new T.BoxGeometry(2.6,2.9,2.6),ink,x,j*3, z,city)
+  const roof=part(new T.ConeGeometry(3.25,1.35,4),ink,x,j*3+1.88,z,city)
+  roof.rotation.y=PI/4
+  part(new T.BoxGeometry(1.9,.54,.1),lantern,x,j*3+.41,z+1.32,city)
+ }
+}
+for(let i=0;i<22;i++){
+ const x=(i%2?1:-1)*(5+(i%11)*1.3),z=-39-(i%4)
+ part(new T.CylinderGeometry(.4,1.9,4+(i%5)*1.8,6),mat(0x632d30),x,-.3,z,crater).rotation.z=x*.028
+}
+const disc=mesh(new T.CircleGeometry(5,64),new T.MeshBasicMaterial({color:0xffb442,fog:false}),0,5,-45,crater)
+const arc=mesh(new T.TorusGeometry(3.4,.075,10,80),lantern,0,3,-34,crater)
+const sigils=[]
+for(let i=0;i<12;i++){
+ let a=i*PI/6
+ sigils.push(part(new T.OctahedronGeometry(.23),lantern,sin(a)*3.4,3+cos(a)*3.4,-34,crater))
+}
+const warningMat=new T.MeshBasicMaterial({color:0x6899ff,transparent:true,opacity:.58,depthWrite:false,side:T.DoubleSide})
+const bars=[0,1].map(i=>{let o=mesh(new T.PlaneGeometry(i?24:3.4,i?3.4:18),warningMat);o.rotation.x=-PI/2;return o})
+const safe=mesh(new T.CircleGeometry(2.8,64),new T.MeshBasicMaterial({color:0x18ef99,transparent:true,opacity:.81}),0,.09,-26)
+safe.rotation.x=-PI/2
+const zone=mesh(new T.PlaneGeometry(24,18),new T.MeshBasicMaterial({color:0xf6380d,transparent:true,opacity:.42}),0,.055,-27)
+zone.rotation.x=-PI/2
+const feathers=[-1,0,1].map(()=>band(2.35,.24,0xff5816,0,.085,0))
+const effects=[...bars,safe,zone,...feathers]
+function palette(i){
+ region=i
+ const ctx=plaque.image.getContext('2d')
+ ctx.clearRect(0,0,256,256);ctx.fillText(names[i],14,152);plaque.needsUpdate=true
+ lion=[beast,bell,bird][i]
+ ;[beast,bell,bird].forEach((o,j)=>o.visible=i===j)
+ city.visible=i===1;crater.visible=i===2
+ scene.background.setHex([0xf3ecd7,0x16244b,0xffb16a][i])
+ scene.fog.color.setHex([0xc7d9ce,0x213058,0xdb7055][i])
+ ground.material.color.setHex([0x7f9890,0x414d78,0x904639][i])
+ light.color.setHex([0xffdeb0,0x91c8ff,0xffad6f][i])
+ pool.material.color.setHex([0x397677,0x172256,0xb33313][i])
+ mirror.material.uniforms.color.value.setHex([0x437c78,0x202e57,0x983004][i])
+ $('header b').textContent=names[i];$('header i').textContent='壹贰叁'[i]
+}
+const map=$('#map')
+archive.clears??=[archive.wins,0,0]
+unlocked=!!archive.open||archive.wins>0
+$('#atlas').onclick=()=>{
+ keys.clear();held=false;release()
+ document.querySelectorAll('#roads button').forEach((btn,i)=>{
+  btn.lastElementChild.textContent=archive.clears[i]+' 胜'
+  btn.onclick=()=>{map.close();palette(i);if(unlocked){count=3;fight()}else reset()}
+ })
+ map.showModal()
+}
+$('#back').onclick=()=>map.close()
+const safeSpot=new V()
+function newAttack(k,age,b){
+ if(region===1){
+  let form=turn%3
+  bars[0].position.set(aim.x,.07,-27);bars[1].position.set(0,.071,aim.z)
+  bars[0].visible=age>=0&&form!==1;bars[1].visible=age>=0&&form!==0
+  warningMat.opacity=age<1?.38+.18*sin(age*16):.91
+  return age>=1&&((form!==1&&Math.abs(p.x-aim.x)<1.7)||(form!==0&&Math.abs(p.z-aim.z)<1.7))
+ }
+ if([0,2].includes(k)){
+  feathers.forEach((o,i)=>{
+   o.visible=age>=0;o.position.set(aim.x+(i-1)*3.4,.08,aim.z+(i-1)*(k?2:-2))
+   o.material.opacity=age>=1?1:.72
+  })
+  return age>=1&&feathers.some(o=>o.position.distanceTo(p)<2.35)
+ }
+ if(k===1){
+  lane.visible=age>=0;lane.position.set(b.x,.07,b.z);lane.rotation.y=lion.rotation.y
+  lane.material.color.setHex(0xff6b18);lane.scale.x=1.45;lane.material.opacity=age>=1?.95:.55
+  return age>=1&&Math.abs((p.x-b.x)*target.z-(p.z-b.z)*target.x)<2.11
+ }
+ safeSpot.set(aim.x+(aim.x>0?-5:5),0,aim.z+(aim.z>-27?-2:2))
+ if(safeSpot.distanceTo(b)<3.5)safeSpot.z=-26
+ safe.position.set(safeSpot.x,.11,safeSpot.z);safe.visible=zone.visible=age>=0
+ zone.material.opacity=.35+.18*sin(age*13)
+ return age>=1.6&&p.distanceTo(safeSpot)>2.8
+}
+function animateRealm(t){
+ const a=t-start
+ for(let o of bird.children){
+  if(/^(East|West)/.test(o.name))o.rotation.z=(o.name.startsWith('East')?1:-1)*.13*sin(t*5)
+ }
+ bird.position.y=.45+.16*sin(t*3)
+ if(region===2&&state==='battle'&&turn%4===1){const d=clamp((a-.68)/.55,0,1);bird.rotation.x=.45*sin(d*PI)}else bird.rotation.x=0
+ bell.rotation.z=.14*sin(t*2)
+ for(let o of sigils)o.rotation.y=t*2
+ ward.visible=state==='battle'&&shield>t
+ $('#skill').textContent=state==='battle'?(t<until?proc:ward.visible?'护盾':fast&&weapon===3?'轮指 ×'+fast:''):''
+}
+
+// Ink motes and instrument-specific trails use a single instanced draw.
+const drops=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0x13272e}),36)
+drops.frustumCulled=false;scene.add(drops)
+const marker=new T.Object3D()
+function inkTrail(age,t){
+ drops.visible=state==='battle'&&age>=0&&age<.26&&hits>0
+ if(!drops.visible)return
+ const major=combo%5===0
+ drops.material.color.setHex(major?0x13272e:colors[weapon])
+ drops.count=major?36:16
+ for(let i=0;i<drops.count;i++){
+  const u=clamp((age-i*.003)*5,0,1),a=i*2.4
+  marker.position.copy(shot).lerp(new V(0,2.5,-31),u)
+  if(major){
+   const radius=age*(7+i%5)
+   marker.position.set(radius*sin(a),2.5+radius*cos(a),-31+.1*(i%6))
+  }else if(weapon===0){
+   marker.position.x+=sin(a)*.4;marker.position.y+=cos(a)*.4
+  }else if(weapon===1){
+   marker.position.x+=(i-8)*.13;marker.position.y+=(i-8)*.13
+  }else if(weapon===2){
+   marker.position.x+=(i%2?1:-1)*sin(10*u)*.6;marker.position.y+=cos(10*u)*.42
+  }else{
+   marker.position.x+=(i-8)*.31*sin(PI*u);marker.position.y+=.8*sin(PI*u)
+  }
+  marker.scale.setScalar(.045+.014*(i%5));marker.scale.y*=major?2.4:1
+  marker.rotation.z=-a;marker.updateMatrix();drops.setMatrixAt(i,marker.matrix)
+ }
+ drops.instanceMatrix.needsUpdate=true
+}
+
+function validSave(s){
+ const ok=n=>Number.isSafeInteger(n)&&n>=0
+ return s&&ok(s.wins)&&Array.isArray(s.counts)&&s.counts.length===8&&s.counts.every(ok)&&typeof s.brave==='boolean'&&
+ (s.open===undefined||typeof s.open==='boolean')&&
+ (s.clears===undefined||(Array.isArray(s.clears)&&s.clears.length===3&&s.clears.every(ok)&&s.clears.reduce((a,b)=>a+b,0)===s.wins))
+}
+function backup(){return JSON.stringify({game:slot,version:1,archive})}
+$('#exportSave').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}))
+ a.download='Guming-save.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('#importSave').onclick=()=>$('#saveFile').click()
+function mergeSave(text){
+ const data=JSON.parse(text),s=data.archive
+ if(blocked||data.game!==slot||data.version!==1||!validSave(s))throw Error()
+ const union=(a,b)=>a.map((v,i)=>Math.max(v,b[i]))
+ const clears=union(archive.clears,s.clears||[s.wins,0,0])
+ const next={counts:union(archive.counts,s.counts),clears,wins:clears.reduce((a,b)=>a+b,0),brave:archive.brave||s.brave,open:unlocked||!!s.open||s.wins>0}
+ if(!validSave(next))throw Error()
+ localStorage.setItem(slot,JSON.stringify(next))
+ archive=next;unlocked=next.open;saveMsg='已自动保存'
+}
+$('#saveFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ try{
+  if(file.size>32768)throw Error()
+  mergeSave(await file.text())
+  openBook();$('#note').textContent='已合并。各项取较高值，重复导入不会叠加。'
+ }catch{$('#note').textContent='导入失败，请检查存档格式或浏览器存储权限。原记录保留。'}
+ e.target.value=''
+}
+
+palette(0)
 function fight(){
+ power=shield=fast=until=0;stacks.fill(0)
+
  round=[];$('#verse').textContent='';aim.locked=false;held=false
  state='battle';hp=5;combo=hits=turn=0;used=false;attackAt=inv=endDash=ready=0;hitAt=-20
  p.set(0,0,-20);yaw=0;lion.position.set(0,0,-31)
@@ -308,11 +544,13 @@ function strike(){
  if(state==='path'){
   const d=drums[count]
   if(!d||p.distanceTo(d.position)>2.65)return
-  d.material.emissive.setHex(0x91641e);wave=t;count++;return
+  d.material.emissive.setHex(0x91641e);wave=t;count++;sound(0);if(count===3){archive.open=unlocked=true;save()}return
  }
  if(state!=='battle'||t<attackAt)return
- attackAt=t+.246;hitAt=t;hits++;combo++;inscribe();shot.copy(p);shot.y=1.33
- if(hits===56)state='win'
+ perform(t);hitAt=t;hits++;combo++;inscribe();shot.copy(p);shot.y=1.33
+ if(power>=560){
+  state='win';archive.wins++;archive.clears[region]++;if(!used)archive.brave=true;save()
+ }
 }
 function dodge(){
  let t=clock.value
@@ -330,7 +568,8 @@ function action(){
  held=state==='battle'&&!keys.has('KeyJ');strike()
 }
 onkeydown=e=>{
- if(e.repeat||$('#book').open)return
+ if(e.repeat||$('#book').open||map.open)return
+ if(/^Digit[1-4]$/.test(e.code))equip(Number(e.key)-1)
  keys.add(e.code)
  if(e.code==='KeyR')reset()
  if(e.code==='KeyJ')action()
@@ -369,7 +608,10 @@ function battle(t,dt){
  }
  lion.rotation.y=Math.atan2(target.x,target.z)
  let dangerNow=false,dist=p.distanceTo(b)
- if(k===0||k===2){
+ if(region){
+  warning=region===1?['钟摆 · 横移','钟鸣 · 前后移','十字钟阵 · 斜走'][turn%3]:['火羽 · 快走','俯冲 · 侧闪','火羽 · 快走','焚天 · 进绿圈'][k]
+  dangerNow=newAttack(k,age,b)
+ }else if(k===0||k===2){
   lane.visible=true;lane.position.set(b.x,.06,b.z);lane.rotation.y=lion.rotation.y
   lane.material.color.setHex(k===0?0xd83316:0xfda921)
   lane.material.opacity=age<0?0:age<1?.4+.18*sin(age*18):.88
@@ -387,20 +629,20 @@ function battle(t,dt){
  }
  if(dangerNow&&!impact){
   impact=true
-  if(t>=inv){hp--;inv=t+.69;$('#vignette').style.opacity=1;if(!hp)state='lost'}
+  if(t>=inv&&shield>t){shield=0;proc='格挡';until=t+.6}else if(t>=inv){hp--;inv=t+.69;$('#vignette').style.opacity=1;if(!hp)state='lost'}
  }
- if(age>(k===3?2.65:1.21)){
+ if(age>(region===2&&k===3?1.82:region===0&&k===3?2.65:1.21)){
   turn++;start=t+.64;impact=false;aim.locked=false
  }
- $('#hp').textContent='镇山石狮　'+(56-hits)+' / 56　·　体力 '+hp+'/5'
- $('#boss').value=56-hits;$('#health').value=hp
+ $('#hp').textContent=bosses[region]+'　'+Math.max(0,560-power)+' / 560　·　体力 '+hp+'/5'
+ $('#boss').value=Math.max(0,560-power);$('#health').value=hp
  $('#dash').textContent=t>=ready?'闪避':(ready-t).toFixed(1)
  return (age<0?'蓄势':warning)+'　·　'+combo+' 连击'
 }
 let last=performance.now()
 function frame(now){
  const dt=clamp((now-last)/1000,0,.1);last=now
- if($('#book').open){requestAnimationFrame(frame);return}
+ if($('#book').open||map.open){requestAnimationFrame(frame);return}
  const t=clock.value+=dt
  let x=joy.x+keys.has('KeyD')-keys.has('KeyA'),z=joy.y+keys.has('KeyS')-keys.has('KeyW')
  dir.set(cos(yaw)*x+sin(yaw)*z,0,cos(yaw)*z-sin(yaw)*x).clampLength(0,1)
@@ -410,7 +652,7 @@ function frame(now){
   else p.addScaledVector(dir,dt*(active?7.8:5.6))
   walk+=dt*dir.length()*12
  }
- danger.visible=rock.visible=lane.visible=blast.visible=false
+ effects.forEach(o=>o.visible=false);danger.visible=rock.visible=lane.visible=blast.visible=false
  let label=''
  if(route){
   p.z=clamp(p.z,count===3?-18.6:-17.8,15.85)
@@ -427,7 +669,7 @@ function frame(now){
    ring.visible=true;ring.position.copy((age<1?drums[count-1]:d).position);ring.position.y+=.09
    ring.scale.setScalar(age<1?1+age*6:1.12+.1*sin(t*4));ring.material.opacity=age<1?1-age:.92
   }else ring.visible=false
-  label=d?count+' / 3　'+(p.distanceTo(d.position)<=2.65?'击鼓开关':((d.position.z-p.z)*cos(yaw)+(d.position.x-p.x)*sin(yaw)>0?'转身寻鼓':'寻第'+'一二三'[count]+'面鼓')+' · '+Math.ceil(p.distanceTo(d.position))+' m'):'前往金线 · 挑战镇山石狮'
+  label=d?count+' / 3　'+(p.distanceTo(d.position)<=2.65?'击鼓开关':((d.position.z-p.z)*cos(yaw)+(d.position.x-p.x)*sin(yaw)>0?'转身寻鼓':'寻第'+'一二三'[count]+'面鼓')+' · '+Math.ceil(p.distanceTo(d.position))+' m'):'踏入金线 · '+bosses[region]
   const r=4.45*cos(pitch)
   camera.position.set(p.x+r*sin(yaw),1.32+4.45*sin(pitch),p.z+r*cos(yaw))
   camera.lookAt(p.x,1.36,p.z)
@@ -444,15 +686,15 @@ function frame(now){
   hero.rotation.y=Math.atan2(p.x-b.x,p.z-b.z)
   if(active)label=battle(t,dt)
   if(state==='win'||state==='lost'){
-   label=(state==='win'?'胜 · 诗藏查看两首':'体力耗尽')+' · '+(matchMedia('(pointer:coarse)').matches?'点重战':'按 J 重战')
-   danger.visible=rock.visible=lane.visible=blast.visible=false
+   label=(state==='win'?'胜 · 诗藏 '+Math.floor(hits/28)+' 首':'体力耗尽')+' · '+(matchMedia('(pointer:coarse)').matches?'点重战':'按 J 重战')
+   effects.forEach(o=>o.visible=false);danger.visible=rock.visible=lane.visible=blast.visible=false
   }
   let center=(b.z+p.z)/2
   let zoom=Math.max(1,1.64/camera.aspect)
   camera.position.set(p.x*.58,9.1*zoom,center+11.8*zoom)
   camera.lookAt(p.x*.5,.88,center)
  }
- const fighting=state!=='path'
+ animateRealm(t);const fighting=state!=='path'
  gate.visible=!fighting
  light.position.z=fighting?-36:-9
  light.target.position.z=fighting?-27:0;light.target.updateMatrixWorld()
@@ -467,8 +709,8 @@ function frame(now){
  arms.forEach((o,i)=>o.rotation.x=.58+(i===hits%2&&a<.21?.81*sin(a*15):0))
  scarf.rotation.x=.24+.16*sin(t*4)
  lion.scale.y=state==='win'?.36:1+.022*sin(t*4)+(a<.13?.045:0)
- const color=combo>=20?0x172b39:combo>=10?0xa346ff:combo>=5?0xffb812:0xfff6bf
- dart.visible=fighting&&a<.21
+ const color=combo>=20?0x172b39:combo>=10?0xa346ff:combo>=5?0xffb812:colors[weapon]
+ inkTrail(a,t);dart.visible=fighting&&a<.21
  if(dart.visible){dart.position.copy(shot).lerp(new V(0,2.7,-31),a/.21);dart.material.color.setHex(color)}
  pulse.visible=fighting&&a<.24
  if(pulse.visible){pulse.position.set(shot.x,.13,shot.z);pulse.scale.setScalar(.6+a*(combo%5?5:23));pulse.material.color.setHex(color)}

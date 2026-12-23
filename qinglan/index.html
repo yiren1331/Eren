@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>鼓鸣四时 · 青岚关 V2.1</title>
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>鼓鸣四时 · 三境四器 V2.2</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}
 body{margin:0;background:#183337;color:#fff9dc;font-family:KaiTi,STKaiti,serif;overflow:hidden}
@@ -34,10 +34,36 @@ details p{letter-spacing:.3em;text-align:center}
 #verse{position:fixed;left:4vw;top:5%;background:#163334df;padding:9px;writing-mode:vertical-rl;letter-spacing:.25em;z-index:1;font-size:21px}
 #verse:empty{display:none}
 @media(max-height:430px){#verse{font-size:16px}#shelf{right:4%;padding:5px 10px}#status{top:1%}}
+#tools{position:fixed;z-index:3;right:4vw;top:calc(5vh + 47px);display:flex;gap:5px}
+#tools button{position:static;font-size:15px;padding:7px 10px}
+#equip{position:fixed;z-index:2;bottom:5vh;left:4vw;background:#102929e8;color:#ffe6a3}
+#map{border:1px solid #d4b066;color:#fff3d7;background:#102d2e;width:min(640px,94%);max-height:91vh;padding:20px;touch-action:pan-y}
+#map::backdrop{background:#061819b8}
+#map h2{margin:0 0 10px}#map p{margin:10px 0;font-size:14px}
+#roads{display:flex;gap:10px}#roads button{flex:1;background:linear-gradient(155deg,#32635a,#132633);font-size:23px;padding:14px 5px}#roads button:nth-child(2){background:linear-gradient(155deg,#39447b,#152235)}#roads button:nth-child(3){background:linear-gradient(155deg,#ac4723,#401d23)}
+#roads small{font-size:14px;letter-spacing:1px}
+#map button:hover,#tools button:hover,#equip:hover{border-color:white}
+#back{float:right;padding:5px 10px}
+#skill{position:fixed;left:4vw;bottom:calc(5vh + 49px);padding:4px;background:#112c2ddb;color:#ffeba9;z-index:2;pointer-events:none}
+#skill:empty{display:none}
+@media(pointer:coarse),(max-width:850px){
+ #tools{top:4%;right:calc(4% + 93px);gap:2px}#tools button{padding:7px;font-size:13px}
+ .battle #tools{top:calc(4% + 43px);right:2%}
+ #quality{padding:5px;right:2%;font-size:14px}
+ #equip{bottom:3%;left:23%;padding:7px;font-size:14px}
+ #skill{bottom:14%;left:24%;font-size:12px}
+ footer{bottom:3%;left:54%;letter-spacing:0;font-size:13px}
+ #verse{top:3%;left:2%;font-size:14px}
+}
+@media(max-width:700px){#equip{left:19%;font-size:12px}footer{padding:6px;font-size:12px}#dash{right:3%;bottom:35%}#hit{right:3%}#pad{left:2%}}
 </style>
-<button id="shelf">诗藏</button><dialog id="book"><button id="close">返回</button><h2>收藏殿堂</h2><div id="pages"></div></dialog><div id="verse"></div><header><b>青岚关</b><i>壹</i><small>鼓鸣四时 · 石狮醒梦</small></header>
+<nav id="tools"><button id="atlas">三境</button><button id="shelf">诗藏</button><button id="sound">有声</button></nav>
+<button id="equip">节令鼓 ↻</button><span id="skill"></span>
+<dialog id="map"><button id="back">返回</button><h2>三境行旅</h2><p>三鼓齐鸣后可直达任一守将。换境会结束本场，已收录的诗卷保留。</p>
+<div id="roads"><button>青岚关<small>镇山石狮</small><small></small></button><button>暮钟城<small>永夜钟使</small><small></small></button><button>赤霞台<small>离火朱雀</small><small></small></button></div>
+<p>点左下角切换乐器，或按 1–4。按住 J 或连击键演奏。</p><p>节令鼓 · 每 12 击护体　倍大提琴 · 每 3 弓破甲<br>大提琴 · 每 16 弓回血　琵琶 · 每 8 拨加速 4 次</p></dialog><dialog id="book"><button id="close">返回</button><h2>收藏殿堂</h2><button id="exportSave">导出存档</button> <button id="importSave">合并导入</button><input type="file" accept="application/json,.json" id="saveFile" hidden><p id="note" aria-live="polite"></p><div id="pages"></div></dialog><div id="verse"></div><header><b>青岚关</b><i>壹</i><small>鼓鸣四时 · 三境四器</small></header>
 <select aria-label="画质" id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select>
-<footer><span id="task">加载山水中…</span><small id="help">WASD 行走 · 拖动环视 · J 击鼓 · 空格闪避 · R 重来</small></footer>
-<div id="vignette"></div><div hidden id="status"><span id="hp"></span><progress id="boss" max="56"></progress><progress id="health" max="5"></progress></div>
+<footer><span id="task">加载山水中…</span><small id="help">WASD 行走 · 拖动环视 · J 演奏 · 1–4 换器 · 空格闪避 · R 重来</small></footer>
+<div id="vignette"></div><div hidden id="status"><span id="hp"></span><progress id="boss" max="560"></progress><progress id="health" max="5"></progress></div>
 <button id="dash">闪避</button><div id="pad"><span></span></div><button id="hit">击鼓</button><div id="rotate">请横屏游玩 · 青岚关</div>
-<script src="three.js"></script><script src="reflect.js"></script><script src="game.js"></script></html>
+<script src="three.js"></script><script src="reflect.js"></script><script src="samples.js"></script><script src="game.js"></script></html>
