@@ -9,7 +9,7 @@ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(-550))})
 let errors=[]
 p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 await p.addInitScript(()=>window.requestAnimationFrame=f=>window.tick=f)
-await p.goto(require('url').pathToFileURL(process.cwd()+'/outputs/Guming-V2.2.html').href)
+await p.goto(require('url').pathToFileURL(process.cwd()+'/outputs/Guming-V2.3.html').href)
 await p.evaluate(()=>{
  const render=renderer.render.bind(renderer)
  window.run=(n,draw=false)=>{
@@ -24,6 +24,9 @@ await p.evaluate(()=>{
 const run=(n=1,draw=false)=>p.evaluate(([n,d])=>window.run(n,d),[n,draw])
 const snap=async name=>{await run(1,true);await p.screenshot({path:name+'.jpg'})}
 const check=require('assert').ok
+check(await p.evaluate(()=>lobby&&!document.querySelector('#menu').hidden))
+await snap('lobby23')
+await p.evaluate(()=>document.querySelector('#start').click());await run(1,true)
 if(!mobile){
 await snap('path22')
 await p.keyboard.down('w')
@@ -48,15 +51,15 @@ for(let i=0;i<400;i++){
 }
 await p.keyboard.up('j');console.log('victory',a);check(a[0]==='win')
 await snap('win22')
-check(await p.evaluate(()=>round.length===2&&round[0]!==round[1]&&poems.every(p=>p[2].length===28)))
-await p.evaluate(()=>document.querySelector('#shelf').click())
-check(await p.locator('details[open]').count()===2)
+check(await p.evaluate(()=>round.length===Math.ceil(hits/28)&&new Set(round).size===round.length&&poems.every(p=>p[2].length===28)))
+await p.evaluate(()=>openBook())
+const complete=await p.evaluate(()=>Math.floor(hits/28));check(await p.locator('details[open]').count()===complete)
 await p.screenshot({path:'poems22.jpg'})
-await p.evaluate(()=>document.querySelector('#close').click())
+await p.evaluate(()=>document.querySelector('#bookClose').click())
 await p.keyboard.press('j');check((await run())[4]===0)
 await p.keyboard.press('r');check((await run())[0]==='path')
-for(let i of [3,0,1,2]){await p.selectOption('select',{index:i});await run(1,true)}
-await p.reload();check(await p.evaluate(()=>archive.wins===1&&archive.counts.reduce((a,b)=>a+b)===2));console.log('save OK')
+await p.evaluate(()=>settings());for(let i of [3,0,1,2]){await p.selectOption('select',{index:i});await run(1,true)}
+await p.reload();check(await p.evaluate(n=>archive.wins===1&&archive.counts.reduce((a,b)=>a+b)===n,complete));console.log('save OK')
 const [download]=await Promise.all([p.waitForEvent('download'),p.evaluate(()=>{openBook();document.querySelector('#exportSave').click()})])
 let file
 try{file=await download.path();console.log('download OK')}catch{
@@ -67,7 +70,7 @@ await p.evaluate(()=>{archive.counts.fill(0);archive.wins=0;archive.clears.fill(
 for(let t=0;t<2;t++){
  await p.setInputFiles('#saveFile',file)
  await p.waitForFunction(()=>document.querySelector('#saveFile').value==='',null,{polling:50})
- check(await p.evaluate(()=>archive.wins===1&&archive.counts.reduce((a,b)=>a+b)===2))
+ check(await p.evaluate(n=>archive.wins===1&&archive.counts.reduce((a,b)=>a+b)===n,complete))
 }
 check(await p.evaluate(()=>{let b=backup();try{mergeSave('{}')}catch{return b===backup()}return false}));console.log('backup OK')
 await p.evaluate(()=>{localStorage.setItem(slot,JSON.stringify({wins:2,counts:[1,1,0,0,0,0,0,0],brave:true}))})
@@ -80,7 +83,7 @@ await p.evaluate(()=>{
  }
 })
 
-await p.evaluate(()=>{document.querySelector('#close').click();reset()})
+await p.evaluate(()=>{document.querySelector('#bookClose').click();startGame()})
 for(let i=0;i<3;i++){
  await p.evaluate(i=>{document.querySelector('#atlas').click();document.querySelectorAll('#roads button')[i].click()},i)
  await run(23);await snap('realm'+i)
@@ -122,17 +125,17 @@ check(await p.evaluate(()=>{fight();equip(1);strike();run(6);equip(2);strike();r
 const cdp=await p.context().newCDPSession(p)
 let touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
 const point=async(s,id,dy=0)=>{let r=await p.locator(s).boundingBox();return {id,x:r.x+r.width/2,y:r.y+r.height/2+dy}}
-let pad=await point('#pad',1,-40),hit=await point('#hit',2)
+let pad=await point('#joy',1,-32),hit=await point('#pad',2)
 await touch('touchStart',pad)
 for(let n of [14,36,53]){
  await run(n);await touch('touchStart',pad,hit);await touch('touchEnd',hit)
 }
 await run(16);await touch('touchEnd')
 console.log('touch route',await run());check((await run(0))[0]==='battle')
-await touch('touchStart',hit);await run(8);await touch('touchStart',hit,await point('#dash',3))
+await touch('touchStart',hit);await run(8);await touch('touchStart',hit,await point('#evade',3))
 await snap('mobile22');check(await p.evaluate(()=>hits>=2&&used))
 await touch('touchEnd')
-await p.evaluate(()=>document.querySelector('#equip').click());check(await p.evaluate(()=>weapon===1))
+await p.evaluate(()=>document.querySelector('#gear1').click());check(await p.evaluate(()=>weapon===1))
 }
 console.log('errors',errors.length);check(!errors.length)
 await p.close()

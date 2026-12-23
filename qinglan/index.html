@@ -1,69 +1,62 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>鼓鸣四时 · 三境四器 V2.2</title>
-<style>
-*{box-sizing:border-box;touch-action:none;user-select:none}
-body{margin:0;background:#183337;color:#fff9dc;font-family:KaiTi,STKaiti,serif;overflow:hidden}
-canvas{display:block}header,footer,#pad,#hit,#rotate{position:fixed;z-index:1}
-header{top:5vh;left:4vw;color:#173b38;background:linear-gradient(105deg,#fbf3daf2,#faf4debf 84%,transparent);padding:9px 27px 10px 13px;border-left:3px solid #983629}
-b{font-size:clamp(26px,4vw,62px);letter-spacing:.14em}i{background:#983629;color:#fff0ce;writing-mode:vertical-rl;font:13px serif;padding:6px 3px;letter-spacing:.2em;text-shadow:none;vertical-align:top}
-small{display:block;margin-top:6px;letter-spacing:.25em}
-select,button,footer{background:#102929db;border:1px solid #dcbc84;color:inherit;font:16px KaiTi,serif;padding:9px 15px;border-radius:4px}
-select{position:fixed;right:4vw;top:5vh;z-index:2}
-footer{bottom:5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;letter-spacing:2px}
-#pad,#hit{display:none;border:1px solid #fff9;bottom:8%;border-radius:50%;width:96px;height:96px;background:#17323288}
-#pad{left:6%}#hit{right:6%;padding:0;font-size:21px;width:78px;height:78px}
-#pad span{display:block;margin:28px;width:38px;height:38px;border-radius:50%;background:#fff9dcba}
-#rotate{display:none}
-@media(pointer:coarse){#pad,#hit{display:block}footer{font-size:13px}#help{display:none}}
-@media(orientation:portrait) and (pointer:coarse){#rotate{display:grid;place-items:center;background:#193633;inset:0;z-index:4}}
-#dash{display:none;position:fixed;right:6%;bottom:calc(8% + 88px);border-radius:50%;height:62px;width:62px;padding:0;z-index:2}
-#status{position:fixed;top:4%;left:50%;transform:translateX(-50%);width:min(38%,420px);text-align:center;background:#112828dc;padding:8px;z-index:1;border-bottom:2px solid #e5bd7d}
-progress{display:block;width:100%;height:9px;accent-color:#da6349;margin-top:4px}
-#health{accent-color:#6de0c2}
-#vignette{pointer-events:none;position:fixed;inset:0;box-shadow:inset 0 0 12vh #b32817;opacity:0}
-body.battle header{display:none}body.battle #help{display:none}
-@media(pointer:coarse){#dash{display:block}#status{font-size:13px;width:46%}}
-@media(max-height:480px){header small{display:none}footer{font-size:13px;bottom:2%}#help{font-size:10px}header{padding:5px}}
-#shelf{position:fixed;right:4vw;top:calc(5vh + 48px);z-index:2}
-#book{width:min(92%,510px);max-height:85vh;color:#fff6dd;border:1px solid #c79f5d;background:#112c2d;padding:16px 22px;overflow:auto}
-#book::backdrop{background:#081516aa}
-#book,#book *{touch-action:pan-y}
-#book p{white-space:pre-line;line-height:1.6}
-#close{float:right;position:sticky;top:0}
-details{padding:12px;border-top:1px solid #45605a}summary{cursor:pointer}
-details p{letter-spacing:.3em;text-align:center}
-#verse{position:fixed;left:4vw;top:5%;background:#163334df;padding:9px;writing-mode:vertical-rl;letter-spacing:.25em;z-index:1;font-size:21px}
-#verse:empty{display:none}
-@media(max-height:430px){#verse{font-size:16px}#shelf{right:4%;padding:5px 10px}#status{top:1%}}
-#tools{position:fixed;z-index:3;right:4vw;top:calc(5vh + 47px);display:flex;gap:5px}
-#tools button{position:static;font-size:15px;padding:7px 10px}
-#equip{position:fixed;z-index:2;bottom:5vh;left:4vw;background:#102929e8;color:#ffe6a3}
-#map{border:1px solid #d4b066;color:#fff3d7;background:#102d2e;width:min(640px,94%);max-height:91vh;padding:20px;touch-action:pan-y}
-#map::backdrop{background:#061819b8}
-#map h2{margin:0 0 10px}#map p{margin:10px 0;font-size:14px}
-#roads{display:flex;gap:10px}#roads button{flex:1;background:linear-gradient(155deg,#32635a,#132633);font-size:23px;padding:14px 5px}#roads button:nth-child(2){background:linear-gradient(155deg,#39447b,#152235)}#roads button:nth-child(3){background:linear-gradient(155deg,#ac4723,#401d23)}
-#roads small{font-size:14px;letter-spacing:1px}
-#map button:hover,#tools button:hover,#equip:hover{border-color:white}
-#back{float:right;padding:5px 10px}
-#skill{position:fixed;left:4vw;bottom:calc(5vh + 49px);padding:4px;background:#112c2ddb;color:#ffeba9;z-index:2;pointer-events:none}
-#skill:empty{display:none}
-@media(pointer:coarse),(max-width:850px){
- #tools{top:4%;right:calc(4% + 93px);gap:2px}#tools button{padding:7px;font-size:13px}
- .battle #tools{top:calc(4% + 43px);right:2%}
- #quality{padding:5px;right:2%;font-size:14px}
- #equip{bottom:3%;left:23%;padding:7px;font-size:14px}
- #skill{bottom:14%;left:24%;font-size:12px}
- footer{bottom:3%;left:54%;letter-spacing:0;font-size:13px}
- #verse{top:3%;left:2%;font-size:14px}
-}
-@media(max-width:700px){#equip{left:19%;font-size:12px}footer{padding:6px;font-size:12px}#dash{right:3%;bottom:35%}#hit{right:3%}#pad{left:2%}}
-</style>
-<nav id="tools"><button id="atlas">三境</button><button id="shelf">诗藏</button><button id="sound">有声</button></nav>
-<button id="equip">节令鼓 ↻</button><span id="skill"></span>
-<dialog id="map"><button id="back">返回</button><h2>三境行旅</h2><p>三鼓齐鸣后可直达任一守将。换境会结束本场，已收录的诗卷保留。</p>
-<div id="roads"><button>青岚关<small>镇山石狮</small><small></small></button><button>暮钟城<small>永夜钟使</small><small></small></button><button>赤霞台<small>离火朱雀</small><small></small></button></div>
-<p>点左下角切换乐器，或按 1–4。按住 J 或连击键演奏。</p><p>节令鼓 · 每 12 击护体　倍大提琴 · 每 3 弓破甲<br>大提琴 · 每 16 弓回血　琵琶 · 每 8 拨加速 4 次</p></dialog><dialog id="book"><button id="close">返回</button><h2>收藏殿堂</h2><button id="exportSave">导出存档</button> <button id="importSave">合并导入</button><input type="file" accept="application/json,.json" id="saveFile" hidden><p id="note" aria-live="polite"></p><div id="pages"></div></dialog><div id="verse"></div><header><b>青岚关</b><i>壹</i><small>鼓鸣四时 · 三境四器</small></header>
-<select aria-label="画质" id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select>
-<footer><span id="task">加载山水中…</span><small id="help">WASD 行走 · 拖动环视 · J 演奏 · 1–4 换器 · 空格闪避 · R 重来</small></footer>
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>鼓鸣四时 · 三境四器 V2.3</title>
+<link rel="stylesheet" href="classic.css"><style>
+body:not(.playing) .hud{display:none}
+#play{touch-action:none}
+#touch{z-index:4}
+#touch button{display:flex}
+.hud{pointer-events:none;position:absolute;inset:0;z-index:2}
+.hud header,.hud footer,#status,#verse,#skill{position:absolute;background:#0b242ddd;color:#fff1c6;border:1px solid #f4d69388;padding:.4em .8em;border-radius:4px;text-align:center}
+.hud header{left:3%;top:4%;font:clamp(18px,4vmin,33px) Brush}
+.hud header i,.hud header small,.battle header,.battle #help,.touching #help{display:none}
+.hud footer,#status{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(12px,2vmin,18px)}
+.hud footer{bottom:calc(clamp(48px,12vmin,89px) + 3vmin);text-shadow:1px 1px #111}
+#help{display:block;margin-top:4px}
+#status{top:2%;width:36%;min-width:215px}
+progress{display:block;width:100%;height:8px;accent-color:#dc5640;margin-top:3px}#health{accent-color:#5ed6b3}
+#verse{left:3%;top:4%;writing-mode:vertical-rl;letter-spacing:.15em;font:clamp(14px,3.8vmin,23px) Brush}
+#skill{top:4%;left:11%}#verse:empty,#skill:empty{display:none}
+#vignette{position:absolute;inset:0;box-shadow:inset 0 0 12vh #b32817;opacity:0}
+dialog{color:var(--paper);background:linear-gradient(135deg,#193f42,#081e28);border:1px solid #e9c184;box-shadow:0 0 0 4px #183239,0 0 0 5px #b69b65;width:min(92vw,620px);max-height:90vh;overflow:auto;padding:clamp(14px,3vmin,26px);line-height:1.65;touch-action:pan-y}
+dialog::backdrop{background:#06151ac9}dialog h2{margin:0 0 12px;font:clamp(26px,5vmin,36px) Brush;color:var(--gold)}
+dialog button,dialog select{border:1px solid #c59e65;padding:.4em .85em;background:#0e3037;color:#fff1cc;border-radius:4px;font:inherit;margin:3px;touch-action:manipulation}
+dialog button:hover{background:#884329}
+dialog p{white-space:pre-line;margin:.55em 0}
+#roads{display:flex}#roads button{flex:1;flex-direction:column;font-size:clamp(16px,3.6vmin,22px)}
+#roads small{font-size:14px}#roads button:nth-child(2){background:#303965}#roads button:nth-child(3){background:#85391e}
+#back,#bookClose,#dismiss{float:right}#pages details{padding:12px 0;border-top:1px solid #466}
+#pages details p{text-align:center;letter-spacing:.3em}summary{cursor:pointer}
+#tools #atlas{font-family:Brush}
+@media(max-height:500px){.hud footer{bottom:19%;padding:3px 8px}#skill{font-size:12px}#status{padding:4px}#help{display:none}}
+@media(max-width:680px){body.playing #full,body.playing #audio{display:none}}
+</style><body><main id="app">
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>
+<symbol id="drum" viewBox="0 0 28 28"><path d="M3.4 11.8q-1 5 1 10.2Q14 27 23.6 22q2-5.2 1-10.2"/><ellipse cx="14" cy="11.8" rx="10.6" ry="3.8"/><path d="M4 19q10 5 20 0M7 15v5m14-5v5M5 2l8 10m10-10-8 10" stroke-width="2.1"/></symbol>
+<symbol id="iconbook" viewBox="0 0 28 28"><path d="M14 7q-4-3-11-2v17q6-1 11 2 5-3 11-2V5q-7-1-11 2v17M6 10l5 1m-5 3 5 1m6-4 5-1m-5 5 5-1"/></symbol>
+<symbol id="dash" viewBox="0 0 28 28"><path d="M4 14h6l4-6 5 5 5-1M8 24l7-9-3-4m3 4 5 2-3 7M1 19h7M4 9h5" stroke-width="2.3"/><circle cx="18.2" cy="5.2" r="2.8" fill="currentColor"/></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M15.5 8q3.7 4 0 8m3-11q6 7 0 14"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" stroke-width="2"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6" stroke-width="2"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14m8 0V5" stroke-width="3"/></symbol>
+<symbol id="headset" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0118 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+<symbol id="bass" viewBox="0 0 30 30"><g transform="rotate(18 15 15)"><path d="M13 3h4l-1 11m-2 0-1-11M11 2h8m-8 3h8M15 26v3M14 10C6 10 12 16 9 18C1 29 29 29 21 18C18 16 24 10 16 10M15 10v13M11 19h8"/></g><path d="M5 12l20 9"/></symbol><symbol id="cello" viewBox="0 0 30 30"><path d="M14 7 C8 7 13 14 10 15 C1 26 29 26 20 15 C17 14 22 7 16 7M15 2v19M12 4h6M15 24v5M2 20l26-8M12 18h6"/><circle cx="15" cy="2" r="1.5"/></symbol><symbol id="lute" viewBox="0 0 30 30"><g transform="rotate(26 15 15)"><path d="M13 3h4v5C17 14 25 17 22 24C20 30 10 30 8 24C5 17 13 14 13 8ZM15 3v21M11 5h8M11 8h8M11 22h8M12 13h6M11 16h8"/></g></symbol></defs></svg>
+<div id="splash"></div><canvas id="breeze"></canvas>
+<section id="menu" class="screen">
+<div class="logo"><h1 aria-label="鼓鸣四时"><b>鼓</b><b>鸣</b><b>四</b><b>时</b><span class="seal">节令</span></h1><div class="roman"><span>DRUM OF SEASONS</span></div><div id="version">四器争鸣</div></div>
+<div class="nav"><button id="start" class="choice"><i></i><svg><use href="#drum"/></svg><span id="startText">开始挑战</span><i></i></button>
+<button id="guide" class="choice secondary"><i></i><svg><use href="#iconbook"/></svg>玩法指南<i></i></button><div class="subnav"><button id="hall"><svg><use href="#iconbook"/></svg>收藏殿堂</button><button id="awards"><svg viewBox="0 0 24 24"><path d="M4 3h16l-2 7-6 4-6-4ZM4 5H1q0 6 6 6m13-6h3q0 6-6 6m-5 3v5m-6 2h12l-6-3Z"/></svg>成就录</button><button id="settings"><svg><use href="#sound"/></svg>乐坊设置</button></div></div>
+</section>
+<div id="foot" class="foot"><svg><use href="#headset"/></svg>建议佩戴耳机</div>
+<canvas id="play" hidden></canvas>
+<div id="hurt" hidden></div>
+<div id="touch" hidden><div id="joy" role="group" aria-label="移动摇杆"><div id="stick"></div></div><button id="evade"><svg><use href="#dash"/></svg>闪避</button><button id="pad"><svg><use href="#drum"/></svg>击鼓</button></div>
+<nav id="weapons" hidden aria-label="切换乐器"><button class="gear" id="gear0" aria-label="节令鼓" style="--accent:#ffdf79"><small>1</small><svg><use href="#drum"/></svg>节令鼓</button><button class="gear" id="gear1" aria-label="倍大提琴" style="--accent:#ffb874"><small>2</small><svg><use href="#bass"/></svg>倍大提琴</button><button class="gear" id="gear2" aria-label="大提琴" style="--accent:#a9ddff"><small>3</small><svg><use href="#cello"/></svg>大提琴</button><button class="gear" id="gear3" aria-label="琵琶" style="--accent:#97ffe5"><small>4</small><svg><use href="#lute"/></svg>琵琶</button></nav><nav id="tools"><span id="switchHint" role="status" hidden></span><button id="saveHub" aria-label="本机存档"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM7 3v18M10 9l3 3 5-5M10 16h7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="saveLabel">自动存档</span></button><button id="audio" class="circle" aria-label="关闭声音" title="声音"><svg><use href="#sound"/></svg></button><button id="full" class="circle" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button><button id="atlas" hidden class="circle" aria-label="三境">境</button><button hidden id="pause" class="circle" aria-label="暂停" title="暂停"><svg><use href="#stop"/></svg></button></nav>
+<div class="hud"><span id="skill"></span><div id="verse"></div><header><b>青岚关</b><i>壹</i><small>鼓鸣四时 · 三境四器</small></header>
+
+<footer><span id="task">加载山水中…</span><small id="help">方向键 / WASD 移动 · 左键 / J 攻击 · 右键 / 空格 / Shift 闪避</small></footer>
 <div id="vignette"></div><div hidden id="status"><span id="hp"></span><progress id="boss" max="560"></progress><progress id="health" max="5"></progress></div>
-<button id="dash">闪避</button><div id="pad"><span></span></div><button id="hit">击鼓</button><div id="rotate">请横屏游玩 · 青岚关</div>
-<script src="three.js"></script><script src="reflect.js"></script><script src="samples.js"></script><script src="game.js"></script></html>
+</div><dialog id="map"><button id="back">返回</button><h2>三境行旅</h2><p>三鼓齐鸣后可直达任一守将。换境会结束本场，已收录的诗卷保留。</p>
+<div id="roads"><button>青岚关<small>镇山石狮</small><small></small></button><button>暮钟城<small>永夜钟使</small><small></small></button><button>赤霞台<small>离火朱雀</small><small></small></button></div>
+<p>点底部切换乐器，或按 1–4。按住 J、鼠标左键或乐器键演奏。</p><p>节令鼓 · 每 12 击护体　倍大提琴 · 每 3 弓破甲<br>大提琴 · 每 16 弓回血　琵琶 · 每 8 拨加速 4 次</p></dialog><dialog id="book"><button id="bookClose">返回</button><h2>收藏殿堂</h2><button id="exportSave">导出存档</button> <button id="importSave">合并导入</button><input type="file" accept="application/json,.json" id="saveFile" hidden><p id="note" aria-live="polite"></p><div id="pages"></div></dialog>
+<dialog id="popup"><button id="dismiss">返回</button><h2 id="heading"></h2><div id="content"></div><div id="options" hidden>画质 <select aria-label="画质" id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select><button id="mute">声音</button><label>音效音量 <input type="range" id="volume" min="0" max="100" value="80"></label><p>自选背景音乐 <input id="musicFile" type="file" accept="audio/*"></p><audio id="localMusic" controls loop hidden></audio></div></dialog></main><script src="three.js"></script><script src="reflect.js"></script><script src="samples.js"></script><script src="game.js"></script></html>
