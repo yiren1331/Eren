@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>鼓鸣四时 · 青岚关</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#183337;color:#fff9dc;font-family:KaiTi,STKaiti,serif;overflow:hidden}
+canvas{display:block}header,footer,#pad,#hit,#rotate{position:fixed;z-index:1}
+header{top:5vh;left:4vw;color:#173b38;background:linear-gradient(105deg,#fbf3daf2,#faf4debf 84%,transparent);padding:9px 27px 10px 13px;border-left:3px solid #983629}
+b{font-size:clamp(26px,4vw,62px);letter-spacing:.14em}i{background:#983629;color:#fff0ce;writing-mode:vertical-rl;font:13px serif;padding:6px 3px;letter-spacing:.2em;text-shadow:none;vertical-align:top}
+small{display:block;margin-top:6px;letter-spacing:.25em}
+select,button,footer{background:#102929db;border:1px solid #dcbc84;color:inherit;font:16px KaiTi,serif;padding:9px 15px;border-radius:4px}
+select{position:fixed;right:4vw;top:5vh;z-index:2}
+footer{bottom:5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;letter-spacing:2px}
+#pad,#hit{display:none;border:1px solid #fff9;bottom:8%;border-radius:50%;width:96px;height:96px;background:#17323288}
+#pad{left:6%}#hit{right:6%;padding:0;font-size:21px;width:78px;height:78px}
+#pad span{display:block;margin:28px;width:38px;height:38px;border-radius:50%;background:#fff9dcba}
+#rotate{display:none}
+@media(pointer:coarse){#pad,#hit{display:block}footer{font-size:13px}#help{display:none}}
+@media(orientation:portrait) and (pointer:coarse){#rotate{display:grid;place-items:center;background:#193633;inset:0;z-index:4}}
+</style>
+<header><b>青岚关</b><i>壹</i><small>鼓鸣四时 · 云水初行</small></header>
+<select aria-label="画质" id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select>
+<footer><span id="task">加载山水中…</span><small id="help">WASD 行走 · 拖动环视 · 空格击鼓 · R 重来</small></footer>
+<div id="pad"><span></span></div><button id="hit">击鼓</button><div id="rotate">请横屏游玩 · 青岚关</div>
+<script src="three.js"></script><script src="reflect.js"></script><script src="game.js"></script></html>
