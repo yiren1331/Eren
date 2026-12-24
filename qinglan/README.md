@@ -1,6 +1,6 @@
-# 鼓鸣四时 V2.3 · 三境四器
+# 鼓鸣四时 V2.3.1 · 三境四器
 
-打开 index.html 或执行 node bundle.cjs 生成独立的 outputs/Guming-V2.3.html。进入三境菜单选关，沿桥敲三面鼓，进入金线或从菜单直达守将。三境使用同一座桥和战场布局，各有独立模型、配色、布景和招式。在战斗中换境会重新开战。
+打开 index.html 或执行 node bundle.cjs 生成独立的 outputs/Guming-V2.3.1.html。进入三境菜单选关，沿桥敲三面鼓，进入金线或从菜单直达守将。三境使用同一座桥和战场布局，各有独立模型、配色、布景和招式。在战斗中换境会重新开战。
 
 ![暮钟城](realm1.jpg)
 ![赤霞台](safe22.jpg)
@@ -25,7 +25,7 @@
 
 每位守将 560 点体力，每击 10 点。节令鼓每 12 击挡一次伤害，持续 1.5 秒。倍大提琴每 3 弓额外造成 18 点伤害。大提琴每 16 弓恢复一点体力。琵琶每 8 拨使接下来四次出招间隔缩短 40%。换器保留连击和各器计数。受伤不断连，超过 1.85 秒未击中才重置连击。samples.js 直接复用仓库 drum-of-seasons/index.html 内 take0-0 至 take3-0 的四段独立击奏音效，24 kHz 单声道 PCM，未包含背景音乐。
 
-每 28 击完成一首诗，破甲或完美闪避提前取胜可能只完成一首。保留 8 首唐诗与 2 项成就。使用 V2.1 同一存储键，首次读取旧格式时把原胜场归入青岚关。换设备、浏览器或离线文件路径可能隔离本机记录。V2.3 的诗藏可导出 JSON，合并导入时各项取较高值，重复导入不累加。不导入 V1 存档，不恢复战斗中的位置。
+每 28 击完成一首诗，破甲或完美闪避提前取胜可能只完成一首。保留 8 首唐诗与 2 项成就。使用 V2.1 同一存储键，首次读取旧格式时把原胜场归入青岚关。换设备、浏览器或离线文件路径可能隔离本机记录。V2.3.1 的诗藏可导出 JSON，合并导入时各项取较高值，重复导入不累加。不导入 V1 存档，不恢复战斗中的位置。
 
 乐坊设置中切换画质。低档关闭实时阴影、镜面反射和灯晕，中档启用 1024 阴影，高档和极高档分别使用 2048/3072 阴影和 768/1280 水面反射。竹叶密度、分辨率上限随档位增加。
 
@@ -48,8 +48,8 @@
 
 ## 复现
 
-Blender 5.3 的 build.py 在独立场景生成关楼与桥道，导出 Qinglan.blend 和 Qinglan.glb。guardian.py 导出 Guardian.blend 和 Guardian.glb。twilight.py 导出 Twilight.blend 和 Twilight.glb，运行时根据网格名称分别放置钟使与朱雀。其他环境和互动对象由 source.js 实时创建。内置读取器只适配该脚本输出的单图元网格。修改后执行 node bundle.cjs，从 GLB 生成 game.js 和可独立分发的 outputs/Guming-V2.3.html。
+Blender 5.3 的 build.py 在独立场景生成关楼与桥道，导出 Qinglan.blend 和 Qinglan.glb。guardian.py 导出 Guardian.blend 和 Guardian.glb。twilight.py 导出 Twilight.blend 和 Twilight.glb，运行时根据网格名称分别放置钟使与朱雀。其他环境和互动对象由 source.js 实时创建。内置读取器只适配该脚本输出的单图元网格。修改后执行 node bundle.cjs，从 GLB 生成 game.js 和可独立分发的 outputs/Guming-V2.3.1.html。
 
 three.js 来自 Three.js r160，reflect.js 改自同版本 examples/jsm/objects/Reflector.js，授权见 LICENSE。
 
-执行 node bundle.cjs 和 node controls.cjs 验证输入状态与战斗模拟。qa.cjs 供安装 Playwright 和 Chrome 的环境使用。V2.3 已用 V8 和模拟输入测试，尚未完成浏览器画面和真机复测。
+执行 node bundle.cjs 和 node controls.cjs 验证输入状态与战斗模拟。qa.cjs 供安装 Playwright 和 Chrome 的环境使用。运行 node inputs.cjs 测试真实浏览器事件，包含长按鼠标左键期间按右键闪避、闪避后连续攻击、暂停回大厅及横屏双指滑动。V2.3.1 已在 Chrome 使用 SwiftShader 复测，修复了左键连击导致右键闪避失效的问题。战斗提示移至左侧，镜头按距离拉远。尚未测试实体手机。

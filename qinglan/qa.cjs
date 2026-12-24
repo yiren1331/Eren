@@ -9,7 +9,7 @@ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(-550))})
 let errors=[]
 p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 await p.addInitScript(()=>window.requestAnimationFrame=f=>window.tick=f)
-await p.goto(require('url').pathToFileURL(process.cwd()+'/outputs/Guming-V2.3.html').href)
+await p.goto(require('url').pathToFileURL(process.cwd()+'/outputs/Guming-V2.3.1.html').href)
 await p.evaluate(()=>{
  const render=renderer.render.bind(renderer)
  window.run=(n,draw=false)=>{

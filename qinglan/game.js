@@ -655,7 +655,9 @@ onkeyup=e=>keys.delete(e.code)
 onblur=clearInputs
 function press(e){
  if(blockedInput()||e.button!==0||attackId!==null)return
- e.preventDefault();attackId=e.pointerId;e.currentTarget.setPointerCapture(attackId)
+ // Allow native mouse events for secondary buttons while the primary is held.
+ if(e.pointerType!=='mouse')e.preventDefault()
+ attackId=e.pointerId;e.currentTarget.setPointerCapture(attackId)
  held=true;attack.classList.add('on')
  if(e.currentTarget===attack)swipe={x:e.clientX,y:e.clientY,armed:true,r:clamp(attack.clientWidth*.39,25,42)}
  requestHit()
@@ -666,7 +668,13 @@ screen3d.onpointerdown=e=>{
  if(e.pointerType==='mouse'&&e.button===0)press(e)
  else if(state==='path')screen3d.setPointerCapture(e.pointerId)
 }
-screen3d.onmousedown=e=>{if(e.button===2){e.preventDefault();dodge()}}
+screen3d.onmousedown=e=>{
+ if(e.button===2){e.preventDefault();dodge()}
+ else if(e.button===0&&attackId===null&&state==='battle'&&!blockedInput()){
+  held=true;requestHit()
+ }
+}
+addEventListener('mouseup',e=>{if(e.button===0&&held&&swipe===null)endPress()})
 screen3d.onpointermove=e=>{
  if(e.pointerType==='mouse'&&attackId===e.pointerId&&!(e.buttons&1))endPress()
  if(state==='path'&&screen3d.hasPointerCapture(e.pointerId)){
@@ -832,9 +840,9 @@ function frame(now){
    effects.forEach(o=>o.visible=false);danger.visible=rock.visible=lane.visible=blast.visible=false
   }
   let center=(b.z+p.z)/2
-  let zoom=Math.max(1,1.64/camera.aspect)
+  let zoom=Math.max(1,1.64/camera.aspect,1+(p.z-b.z-5)*.041)
   camera.position.set(p.x*.58,9.1*zoom,center+11.8*zoom)
-  camera.lookAt(p.x*.5,.88,center)
+  camera.lookAt(p.x*.5,.62,center)
  }
  animateRealm(t);const fighting=state!=='path'
  gate.visible=!fighting
